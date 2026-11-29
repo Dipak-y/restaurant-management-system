@@ -15,7 +15,6 @@ from menu.models import MenuItem
 from kitchen.models import KitchenOrder, KitchenOrderItem
 from accounts.permissions import IsManagerOrWaiter
 
-
 class CreateOrderView(generics.CreateAPIView):
     serializer_class = CreateOrderSerializer
     permission_classes = [AllowAny]
@@ -112,7 +111,6 @@ class CreateOrderView(generics.CreateAPIView):
             status=status.HTTP_201_CREATED
         )
 
-
 class OrderListView(generics.ListAPIView):
     serializer_class = OrderSerializer
     permission_classes = [IsManagerOrWaiter]
@@ -124,7 +122,6 @@ class OrderListView(generics.ListAPIView):
             .prefetch_related("items__menu_item")
             .order_by("-created_at")
         )
-
 
 class VerifyOrderView(APIView):
     permission_classes = [IsManagerOrWaiter]
@@ -171,7 +168,6 @@ class VerifyOrderView(APIView):
             "kitchen_status": kitchen_order.status
         })
 
-
 class CustomerOrderTrackingView(APIView):
     permission_classes = [AllowAny]
 
@@ -209,7 +205,6 @@ class CustomerOrderTrackingView(APIView):
             OrderSerializer(order).data,
             status=status.HTTP_200_OK
         )
-
 
 class ServeOrderView(APIView):
     permission_classes = [IsManagerOrWaiter]

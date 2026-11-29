@@ -46,15 +46,15 @@ export default function KitchenDashboard() {
     }
   };
 
-  const updateStatus = async (
-    orderId: number,
+  const updateItemStatus = async (
+    itemId: number,
     newStatus: string
   ) => {
     try {
-      setUpdatingId(orderId);
+      setUpdatingId(itemId);
       setError("");
 
-      await api.patch(`/kitchen/orders/${orderId}/status/`, {
+      await api.patch(`/kitchen/items/${itemId}/status/`, {
         status: newStatus,
       });
 
@@ -63,7 +63,7 @@ export default function KitchenDashboard() {
       setError(
         err.response?.data?.error ||
         err.response?.data?.detail ||
-        "Unable to update order status."
+        "Unable to update item status."
       );
     } finally {
       setUpdatingId(null);
@@ -72,7 +72,30 @@ export default function KitchenDashboard() {
 
   useEffect(() => {
     fetchOrders();
+
+    const interval = window.setInterval(() => {
+      fetchOrders();
+    }, 10000);
+
+    return () => window.clearInterval(interval);
   }, []);
+
+  const getStatusStyle = (status: string) => {
+    switch (status) {
+      case "PENDING":
+        return "bg-gray-100 text-gray-700";
+      case "PREPARING":
+        return "bg-orange-100 text-orange-700";
+      case "READY":
+        return "bg-green-100 text-green-700";
+      case "SERVED":
+        return "bg-blue-100 text-blue-700";
+      case "COMPLETED":
+        return "bg-purple-100 text-purple-700";
+      default:
+        return "bg-gray-100 text-gray-700";
+    }
+  };
 
   if (loading) {
     return (
@@ -93,7 +116,7 @@ export default function KitchenDashboard() {
               Kitchen Dashboard
             </h1>
             <p className="mt-2 text-gray-600">
-              Verified customer orders
+              Prepare and update each order item independently.
             </p>
           </div>
 
@@ -114,9 +137,12 @@ export default function KitchenDashboard() {
 
         {orders.length === 0 ? (
           <div className="rounded-xl bg-white p-10 text-center shadow">
-            <ChefHat className="mx-auto mb-3 text-gray-400" size={40} />
+            <ChefHat
+              className="mx-auto mb-3 text-gray-400"
+              size={40}
+            />
             <h2 className="text-xl font-semibold">
-              No verified orders
+              No kitchen orders
             </h2>
             <p className="mt-2 text-gray-500">
               Verified orders will appear here.
@@ -134,7 +160,11 @@ export default function KitchenDashboard() {
                     Kitchen Order #{order.id}
                   </h2>
 
-                  <span className="rounded-full bg-blue-100 px-3 py-1 text-sm font-semibold text-blue-700">
+                  <span
+                    className={`rounded-full px-3 py-1 text-sm font-semibold ${getStatusStyle(
+                      order.status
+                    )}`}
+                  >
                     {order.status}
                   </span>
                 </div>
@@ -144,75 +174,107 @@ export default function KitchenDashboard() {
                   {new Date(order.received_at).toLocaleString()}
                 </p>
 
-                <div className="space-y-3 border-t pt-4">
+                <div className="space-y-4 border-t pt-4">
                   {order.items?.map((item) => (
                     <div
                       key={item.id}
-                      className="flex justify-between gap-3"
+                      className="rounded-lg border p-4"
                     >
-                      <div>
-                        <p className="font-medium">
-                          {item.menu_item_name}
-                        </p>
-                        <p className="text-sm text-gray-500">
-                          Quantity: {item.quantity}
-                        </p>
-                        {item.notes && (
-                          <p className="text-sm text-orange-600">
-                            Note: {item.notes}
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="font-semibold text-gray-800">
+                            {item.menu_item_name}
+                          </p>
+
+                          <p className="text-sm text-gray-500">
+                            Quantity: {item.quantity}
+                          </p>
+
+                          {item.notes && (
+                            <p className="mt-1 text-sm text-orange-600">
+                              Note: {item.notes}
+                            </p>
+                          )}
+                        </div>
+
+                        <span
+                          className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(
+                            item.status
+                          )}`}
+                        >
+                          {item.status}
+                        </span>
+                      </div>
+
+                      <div className="mt-3">
+                        {item.status === "PENDING" && (
+                          <button
+                            onClick={() =>
+                              updateItemStatus(item.id, "PREPARING")
+                            }
+                            disabled={updatingId !== null}
+                            className="w-full rounded-lg bg-orange-500 py-2 font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                          >
+                            {updatingId === item.id
+                              ? "Updating..."
+                              : "Start Preparing"}
+                          </button>
+                        )}
+
+                        {item.status === "PREPARING" && (
+                          <button
+                            onClick={() =>
+                              updateItemStatus(item.id, "READY")
+                            }
+                            disabled={updatingId !== null}
+                            className="w-full rounded-lg bg-green-600 py-2 font-semibold text-white hover:bg-green-700 disabled:opacity-50"
+                          >
+                            {updatingId === item.id
+                              ? "Updating..."
+                              : "Mark as Ready"}
+                          </button>
+                        )}
+
+                        {item.status === "READY" && (
+                          <p className="text-center text-sm font-semibold text-green-700">
+                            Ready for waiter
+                          </p>
+                        )}
+
+                        {item.status === "SERVED" && (
+                          <p className="text-center text-sm font-semibold text-blue-700">
+                            Served to customer
+                          </p>
+                        )}
+
+                        {item.status === "COMPLETED" && (
+                          <p className="text-center text-sm font-semibold text-purple-700">
+                            Completed
                           </p>
                         )}
                       </div>
-
-                      <span className="text-sm font-semibold">
-                        {item.status}
-                      </span>
                     </div>
                   ))}
                 </div>
 
-                <div className="mt-5 border-t pt-4">
-                  {order.status === "PENDING" && (
-                    <button
-                      onClick={() => updateStatus(order.id, "ACCEPTED")}
-                      disabled={updatingId !== null}
-                      className="w-full rounded-lg bg-blue-600 py-2 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-                    >
-                      Accept Order
-                    </button>
-                  )}
-
-                  {order.status === "ACCEPTED" && (
-                    <button
-                      onClick={() => updateStatus(order.id, "PREPARING")}
-                      disabled={updatingId !== null}
-                      className="w-full rounded-lg bg-orange-500 py-2 font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
-                    >
-                      Start Preparing
-                    </button>
-                  )}
-
-                  {order.status === "PREPARING" && (
-                    <button
-                      onClick={() => updateStatus(order.id, "READY")}
-                      disabled={updatingId !== null}
-                      className="w-full rounded-lg bg-green-600 py-2 font-semibold text-white hover:bg-green-700 disabled:opacity-50"
-                    >
-                      Mark as Ready
-                    </button>
-                  )}
-
-                  {order.status === "READY" && (
-                    <p className="text-center font-semibold text-green-700">
-                      Order is ready for waiter
-                    </p>
-                  )}
+                <div className="mt-4 border-t pt-3 text-sm text-gray-500">
+                  {order.items?.filter(
+                    (item) => item.status === "READY"
+                  ).length || 0}{" "}
+                  ready ·{" "}
+                  {order.items?.filter(
+                    (item) => item.status === "PREPARING"
+                  ).length || 0}{" "}
+                  preparing ·{" "}
+                  {order.items?.filter(
+                    (item) => item.status === "COMPLETED"
+                  ).length || 0}{" "}
+                  completed
                 </div>
               </div>
             ))}
           </div>
         )}
-
       </div>
     </div>
   );

@@ -1,0 +1,377 @@
+
+import { useEffect, useState } from "react";
+import MenuManager from "./MenuManager";
+import OrdersManager from "./OrdersManager";
+import {
+  LayoutDashboard,
+  ShoppingBag,
+  Armchair,
+  Utensils,
+  Users,
+  CalendarCheck,
+  ChartNoAxesCombined,
+  Bell,
+  FileText,
+  Settings,
+  LogOut,
+  Menu,
+  X,
+  RefreshCw,
+} from "lucide-react";
+import api from "../../services/api";
+
+interface DashboardStats {
+  total_orders: number;
+  today_orders: number;
+  pending_orders: number;
+  completed_orders: number;
+  today_revenue: number;
+  total_tables: number;
+  active_tables: number;
+  total_menu_items: number;
+}
+
+const navigation = [
+  { name: "Overview", icon: LayoutDashboard },
+  { name: "Orders", icon: ShoppingBag },
+  { name: "Tables & QR Generator", icon: Armchair },
+  { name: "Menu Manager", icon: Utensils },
+  { name: "Staff Management", icon: Users },
+  { name: "Reservations", icon: CalendarCheck },
+  { name: "Analytics", icon: ChartNoAxesCombined },
+  { name: "Notifications and popup", icon: Bell },
+  { name: "Reports", icon: FileText },
+  { name: "Settings", icon: Settings },
+];
+
+export default function AdminDashboard() {
+  const [activePage, setActivePage] = useState("Overview");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const fetchStats = async () => {
+    try {
+      setError("");
+      const response = await api.get("/api/v1/dashboard/overview/");
+      setStats(response.data);
+    } catch (err: any) {
+      setError(
+        err.response?.data?.detail ||
+          "Unable to load dashboard statistics."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchStats();
+  }, []);
+
+  const cards = [
+    {
+      title: "Total Orders",
+      value: stats?.total_orders ?? 0,
+      icon: ShoppingBag,
+      color: "bg-blue-100 text-blue-600",
+    },
+    {
+      title: "Today's Orders",
+      value: stats?.today_orders ?? 0,
+      icon: ChartNoAxesCombined,
+      color: "bg-purple-100 text-purple-600",
+    },
+    {
+      title: "Pending Orders",
+      value: stats?.pending_orders ?? 0,
+      icon: Bell,
+      color: "bg-orange-100 text-orange-600",
+    },
+    {
+      title: "Completed Orders",
+      value: stats?.completed_orders ?? 0,
+      icon: FileText,
+      color: "bg-green-100 text-green-600",
+    },
+    {
+      title: "Today's Revenue",
+      value: `Rs. ${Number(
+        stats?.today_revenue ?? 0
+      ).toLocaleString()}`,
+      icon: ChartNoAxesCombined,
+      color: "bg-emerald-100 text-emerald-600",
+    },
+    {
+      title: "Total Tables",
+      value: stats?.total_tables ?? 0,
+      icon: Armchair,
+      color: "bg-pink-100 text-pink-600",
+    },
+    {
+      title: "Active Tables",
+      value: stats?.active_tables ?? 0,
+      icon: Armchair,
+      color: "bg-cyan-100 text-cyan-600",
+    },
+    {
+      title: "Menu Items",
+      value: stats?.total_menu_items ?? 0,
+      icon: Utensils,
+      color: "bg-amber-100 text-amber-600",
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#f8f8f6] text-gray-800">
+      {sidebarOpen && (
+        <button
+          aria-label="Close sidebar"
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+        />
+      )}
+
+      {/* Sidebar */}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r bg-white transition-transform lg:translate-x-0 ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="flex items-center justify-between border-b px-6 py-6">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-orange-500 p-2 text-white">
+              <Utensils size={23} />
+            </div>
+
+            <div>
+              <h1 className="text-lg font-bold">Restaurant</h1>
+              <p className="text-xs text-gray-500">Admin Panel</p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="lg:hidden"
+            aria-label="Close menu"
+          >
+            <X />
+          </button>
+        </div>
+
+        <div className="px-5 pt-6">
+          <p className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-400">
+            Main Menu
+          </p>
+
+          <nav className="space-y-1">
+            {navigation.map((item) => {
+              const Icon = item.icon;
+              const active = activePage === item.name;
+
+              return (
+                <button
+                  key={item.name}
+                  onClick={() => {
+                    setActivePage(item.name);
+                    setSidebarOpen(false);
+                  }}
+                  className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium transition ${
+                    active
+                      ? "bg-orange-500 text-white shadow-md shadow-orange-200"
+                      : "text-gray-600 hover:bg-orange-50 hover:text-orange-600"
+                  }`}
+                >
+                  <Icon size={19} />
+                  {item.name}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Logout */}
+        <div className="mt-auto border-t p-5">
+          <button
+            onClick={() => {
+              localStorage.removeItem("access_token");
+              localStorage.removeItem("refresh_token");
+              localStorage.removeItem("role");
+              window.location.href = "/login";
+            }}
+            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-red-600 hover:bg-red-50"
+          >
+            <LogOut size={19} />
+            Logout
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="min-h-screen lg:ml-72">
+        {/* Header */}
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b bg-white px-5 py-4 md:px-8">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="rounded-lg p-2 hover:bg-gray-100 lg:hidden"
+              aria-label="Open menu"
+            >
+              <Menu />
+            </button>
+
+            <div>
+              <h2 className="text-xl font-bold">{activePage}</h2>
+              <p className="hidden text-sm text-gray-500 sm:block">
+                Restaurant Management System
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={fetchStats}
+            disabled={loading}
+            className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-gray-50"
+          >
+            <RefreshCw size={16} />
+            Refresh
+          </button>
+        </header>
+
+        {/* Page Content */}
+        <div className="p-5 md:p-8">
+          {activePage === "Overview" ? (
+            <>
+              <div className="mb-7">
+                <h1 className="text-2xl font-bold">
+                  Dashboard Overview
+                </h1>
+
+                <p className="mt-1 text-sm text-gray-500">
+                  Here's what's happening in your restaurant today.
+                </p>
+              </div>
+
+              {error && (
+                <div className="mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">
+                  {error}
+                </div>
+              )}
+
+              {loading && !stats ? (
+                <div className="rounded-xl bg-white p-10 text-center text-gray-500">
+                  Loading dashboard statistics...
+                </div>
+              ) : (
+                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                  {cards.map((card) => {
+                    const Icon = card.icon;
+
+                    return (
+                      <div
+                        key={card.title}
+                        className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm"
+                      >
+                        <div className="flex items-center justify-between">
+                          <p className="text-sm font-medium text-gray-500">
+                            {card.title}
+                          </p>
+
+                          <div className={`rounded-xl p-3 ${card.color}`}>
+                            <Icon size={21} />
+                          </div>
+                        </div>
+
+                        <h3 className="mt-5 text-2xl font-bold">
+                          {card.value}
+                        </h3>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Overview Details */}
+              <div className="mt-7 grid gap-5 lg:grid-cols-2">
+                <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+                  <h3 className="font-bold">Order Summary</h3>
+
+                  <p className="mt-2 text-sm text-gray-500">
+                    Current order statistics
+                  </p>
+
+                  <div className="mt-6 space-y-4">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">
+                        Pending orders
+                      </span>
+                      <strong>{stats?.pending_orders ?? 0}</strong>
+                    </div>
+
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">
+                        Completed orders
+                      </span>
+                      <strong>{stats?.completed_orders ?? 0}</strong>
+                    </div>
+
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">
+                        Today's orders
+                      </span>
+                      <strong>{stats?.today_orders ?? 0}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+                  <h3 className="font-bold">Table Overview</h3>
+
+                  <p className="mt-2 text-sm text-gray-500">
+                    Table availability information
+                  </p>
+
+                  <div className="mt-6 space-y-4">
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">
+                        Total tables
+                      </span>
+                      <strong>{stats?.total_tables ?? 0}</strong>
+                    </div>
+
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">
+                        Active tables
+                      </span>
+                      <strong>{stats?.active_tables ?? 0}</strong>
+                    </div>
+
+                    <div className="flex justify-between">
+                      <span className="text-gray-500">
+                        Menu items
+                      </span>
+                      <strong>{stats?.total_menu_items ?? 0}</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : activePage === "Menu Manager" ? (
+            <MenuManager />
+          ) : activePage === "Orders" ? (
+            <OrdersManager />
+          ) : (
+            <div className="rounded-2xl border border-gray-100 bg-white p-10 text-center shadow-sm">
+              <h3 className="text-xl font-bold">{activePage}</h3>
+
+              <p className="mt-2 text-gray-500">
+                This section will be developed next.
+              </p>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}

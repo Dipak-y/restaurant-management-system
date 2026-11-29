@@ -6,7 +6,7 @@ import { LockKeyhole, User, UtensilsCrossed } from "lucide-react";
 import { useAuth } from  "../context/AuthContext";
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
   const navigate = useNavigate();
 
   const [username, setUsername] = useState("");
@@ -21,19 +21,18 @@ export default function Login() {
     setLoading(true);
 
     try {
-      const role = await login(username, password);
+      const role = (await login(username, password)).toUpperCase();
 
-      if (role === "KITCHEN") {
-        navigate("/kitchen/dashboard");
-      } else if (
-        role === "WAITER" ||
-        role === "MANAGER" ||
-        role === "ADMIN"
-      ) {
-        navigate("/staff/orders");
-      } else {
-        setError("Your account does not have a valid staff role.");
-      }
+        if (role === "ADMIN" || role === "SUPERUSER") {
+          navigate("/admin/dashboard");
+        } else if (role === "KITCHEN") {
+          navigate("/kitchen/dashboard");
+        } else if (role === "WAITER" || role === "MANAGER") {
+          navigate("/staff/orders");
+        } else {
+          setError("Your account does not have a valid staff role.");
+          await logout();
+        }
     } catch (err: unknown) {
       console.error("Login error:", err);
 

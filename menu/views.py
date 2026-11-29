@@ -2,9 +2,12 @@
 from rest_framework import generics
 from rest_framework.permissions import AllowAny
 
+from accounts.permissions import IsAdminOrManager
 from .models import Category, MenuItem
 from .serializers import CategorySerializer, MenuItemSerializer
 
+
+# PUBLIC CUSTOMER APIs
 
 class CategoryListView(generics.ListAPIView):
     queryset = Category.objects.filter(is_active=True)
@@ -37,3 +40,31 @@ class MenuItemDetailView(generics.RetrieveAPIView):
     )
     serializer_class = MenuItemSerializer
     permission_classes = [AllowAny]
+
+
+# ADMIN/MANAGER CATEGORY MANAGEMENT
+
+class AdminCategoryListCreateView(generics.ListCreateAPIView):
+    queryset = Category.objects.all()
+    serializer_class = CategorySerializer
+    permission_classes = [IsAdminOrManager]
+
+
+class AdminCategoryDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Category.objects.all()
+    serializer_class = CategorySerializer
+    permission_classes = [IsAdminOrManager]
+
+
+# ADMIN/MANAGER MENU ITEM MANAGEMENT
+
+class AdminMenuItemListCreateView(generics.ListCreateAPIView):
+    queryset = MenuItem.objects.select_related("category").all()
+    serializer_class = MenuItemSerializer
+    permission_classes = [IsAdminOrManager]
+
+
+class AdminMenuItemDetailView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = MenuItem.objects.select_related("category").all()
+    serializer_class = MenuItemSerializer
+    permission_classes = [IsAdminOrManager]

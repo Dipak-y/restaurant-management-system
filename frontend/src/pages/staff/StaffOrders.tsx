@@ -30,6 +30,7 @@ export default function StaffOrders() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [verifyingId, setVerifyingId] = useState<number | null>(null);
+  const [servingId, setServingId] = useState<number | null>(null);
 
   const fetchOrders = async () => {
     try {
@@ -66,6 +67,21 @@ export default function StaffOrders() {
       );
     } finally {
       setVerifyingId(null);
+    }
+  };
+
+  const serveOrder = async (orderId: number) => {
+    try {
+      setServingId(orderId);
+      setError("");
+      setSuccess("");
+      await api.post(`/orders/${orderId}/serve/`);
+      setSuccess("Order marked as served.");
+      await fetchOrders();
+    } catch (err: any) {
+      setError(err.response?.data?.detail || "Unable to mark this order as served.");
+    } finally {
+      setServingId(null);
     }
   };
 
@@ -209,6 +225,8 @@ export default function StaffOrders() {
                           ? "bg-yellow-100 text-yellow-700"
                           : order.status === "READY"
                           ? "bg-green-100 text-green-700"
+                          : order.status === "COMPLETED" || order.status === "SERVED"
+                          ? "bg-emerald-100 text-emerald-700"
                           : "bg-gray-100 text-gray-700"
                       }`}
                     >
@@ -230,6 +248,18 @@ export default function StaffOrders() {
                             : "Verify Order"}
                         </button>
                         )}
+
+                    {order.status === "READY" && (
+                      <button
+                        type="button"
+                        onClick={() => serveOrder(order.id)}
+                        disabled={servingId !== null || verifyingId !== null}
+                        className="flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <CheckCircle size={16} />
+                        {servingId === order.id ? "Updating…" : "Mark as Served"}
+                      </button>
+                    )}
 
                   </div>
                 </div>

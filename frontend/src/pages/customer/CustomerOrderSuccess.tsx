@@ -68,6 +68,12 @@ export default function CustomerOrderSuccess() {
           <ArrowLeft size={18} />
           Back to Menu
         </button>
+        <button
+          onClick={() => navigate(`/table/${qrToken}/track`)}
+          className="mt-3 w-full rounded-xl border border-gray-200 bg-white py-3 font-semibold text-gray-800 hover:bg-gray-50"
+        >
+          Track this order
+        </button>
       </div>
     </div>
   );

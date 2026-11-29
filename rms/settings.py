@@ -62,6 +62,8 @@ INSTALLED_APPS = [
     "menu",
     "table",
     "kitchen",
+    "dashboard",
+    "reservation",
     
 ]
 

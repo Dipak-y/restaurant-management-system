@@ -17,7 +17,6 @@ Including another URLconf
 
 from django.contrib import admin
 from django.urls import path
-from .views import health_check
 from django.urls import include
 
 urlpatterns = [
@@ -28,5 +27,7 @@ urlpatterns = [
     path("table/", include("table.urls")),
     path("kitchen/", include("kitchen.urls")),
     path("restaurant/", include("restaurant.urls")),
-    path("health/", health_check),
+    path("dashboard/", include("dashboard.urls")),
+    path("reservation/", include("reservation.urls")),
+    
 ]
