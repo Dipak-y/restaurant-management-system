@@ -5,6 +5,7 @@ from rest_framework import generics, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.shortcuts import get_object_or_404
+from orders.events import broadcast_order_updated
 
 from accounts.permissions import IsKitchen
 from .models import KitchenOrder, KitchenOrderItem
@@ -144,6 +145,9 @@ class KitchenOrderItemStatusUpdateView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
 
+        broadcast_order_updated(order)
+
+        
         return Response(
             {
                 "message": "Kitchen item status updated successfully.",

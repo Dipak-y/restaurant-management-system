@@ -86,8 +86,52 @@ export default function StaffOrders() {
   };
 
   useEffect(() => {
-    fetchOrders();
-  }, []);
+  fetchOrders();
+
+  const token = sessionStorage.getItem("access_token");
+
+  if (!token) {
+    console.error("No access token found for Staff WebSocket");
+    return;
+  }
+
+  const socket = new WebSocket(
+    `ws://127.0.0.1:8000/ws/orders/?token=${encodeURIComponent(token)}`
+  );
+
+  socket.onopen = () => {
+    console.log("Staff WebSocket connected");
+  };
+
+  socket.onmessage = (event) => {
+    try {
+      const data = JSON.parse(event.data);
+
+      console.log("Staff received:", data);
+
+      if (
+        data.type === "new_order" ||
+        data.type === "order_updated"
+      ) {
+        fetchOrders();
+      }
+    } catch (error) {
+      console.error("Invalid WebSocket message:", error);
+    }
+  };
+
+  socket.onerror = (error) => {
+    console.error("Staff WebSocket error:", error);
+  };
+
+  socket.onclose = () => {
+    console.log("Staff WebSocket disconnected");
+  };
+
+  return () => {
+    socket.close();
+  };
+}, []);
 
   const formatDate = (date: string) =>
     new Date(date).toLocaleString();

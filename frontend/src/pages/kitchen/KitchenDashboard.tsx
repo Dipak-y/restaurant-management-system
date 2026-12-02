@@ -71,14 +71,52 @@ export default function KitchenDashboard() {
   };
 
   useEffect(() => {
-    fetchOrders();
+  fetchOrders();
 
-    const interval = window.setInterval(() => {
-      fetchOrders();
-    }, 10000);
+  const token = sessionStorage.getItem("access_token");
 
-    return () => window.clearInterval(interval);
-  }, []);
+  if (!token) {
+    console.error("No access token found for Kitchen WebSocket");
+    return;
+  }
+
+  const socket = new WebSocket(
+    `ws://127.0.0.1:8000/ws/orders/?token=${encodeURIComponent(token)}`
+  );
+
+  socket.onopen = () => {
+    console.log("Kitchen WebSocket connected");
+  };
+
+  socket.onmessage = (event) => {
+    try {
+      const data = JSON.parse(event.data);
+
+      console.log("Kitchen received:", data);
+
+      if (
+        data.type === "new_order" ||
+        data.type === "order_updated"
+      ) {
+        fetchOrders();
+      }
+    } catch (error) {
+      console.error("Invalid WebSocket message:", error);
+    }
+  };
+
+  socket.onerror = (error) => {
+    console.error("Kitchen WebSocket error:", error);
+  };
+
+  socket.onclose = () => {
+    console.log("Kitchen WebSocket disconnected");
+  };
+
+  return () => {
+    socket.close();
+  };
+}, []);
 
   const getStatusStyle = (status: string) => {
     switch (status) {

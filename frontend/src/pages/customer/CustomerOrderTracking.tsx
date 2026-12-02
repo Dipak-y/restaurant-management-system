@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ChefHat, ClipboardList, Search, Utensils } from "lucide-react";
 import api from "../../services/api";
@@ -9,6 +9,7 @@ interface TrackedOrder {
   customer_name: string;
   status: string;
   created_at: string;
+  tracking_token: string;
   items: { id: number; menu_item_name: string; quantity: number }[];
 }
 
@@ -23,6 +24,46 @@ export default function CustomerOrderTracking() {
   const [order, setOrder] = useState<TrackedOrder | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  useEffect(() => {
+  if (!order?.tracking_token) return;
+
+  const socket = new WebSocket(
+    `ws://127.0.0.1:8000/ws/orders/?customer_token=${encodeURIComponent(
+      order.tracking_token
+    )}`
+  );
+
+  socket.onopen = () => {
+    console.log("Customer WebSocket connected");
+  };
+
+  socket.onmessage = async (event) => {
+    try {
+      const data = JSON.parse(event.data);
+
+      if (data.type === "order_updated") {
+        const response = await api.post("/orders/my-order/", {
+          order_number: order.order_number,
+          customer_phone: phone.trim(),
+        });
+
+        setOrder(response.data);
+      }
+    } catch (error) {
+      console.error("Customer order update failed:", error);
+    }
+  };
+
+  socket.onerror = (error) => {
+    console.error("Customer WebSocket error:", error);
+  };
+
+  socket.onclose = () => {
+    console.log("Customer WebSocket disconnected");
+  };
+
+  return () => socket.close();
+}, [order?.tracking_token]);
 
   const lookupOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

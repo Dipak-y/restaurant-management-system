@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import MenuManager from "./MenuManager";
 import OrdersManager from "./OrdersManager";
+import StaffManager from "./StaffManager";
+import TablesManager from "./TablesManager";
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -51,24 +53,74 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const fetchStats = async () => {
+  
+const fetchStats = async () => {
+  try {
+    console.log("Fetching admin dashboard statistics...");
+
+    const response = await api.get("dashboard/overview/");
+
+    console.log("Dashboard API response:", response.data);
+
+    setStats(response.data);
+    setError("");
+  } catch (err: any) {
+    console.error("Dashboard API failed:", err.response?.status, err.response?.data);
+
+    setError(
+      err.response?.data?.detail ||
+      "Unable to load dashboard statistics."
+    );
+  } finally {
+    setLoading(false);
+  }
+};
+
+
+useEffect(() => {
+  const token = sessionStorage.getItem("access_token");
+
+  if (!token) {
+    console.error("No access token found.");
+    return;
+  }
+
+  const socket = new WebSocket(
+    `ws://127.0.0.1:8000/ws/orders/?token=${encodeURIComponent(token)}`
+  );
+
+  socket.onopen = () => {
+    console.log("Admin WebSocket connected");
+  };
+
+  socket.onmessage = (event) => {
     try {
-      setError("");
-      const response = await api.get("/api/v1/dashboard/overview/");
-      setStats(response.data);
-    } catch (err: any) {
-      setError(
-        err.response?.data?.detail ||
-          "Unable to load dashboard statistics."
-      );
-    } finally {
-      setLoading(false);
+      const data = JSON.parse(event.data);
+      console.log("Admin received:", data);
+
+      if (
+        data.type === "new_order" ||
+        data.type === "order_updated"
+      ) {
+        fetchStats();
+      }
+    } catch (error) {
+      console.error("Invalid WebSocket message:", error);
     }
   };
 
-  useEffect(() => {
-    fetchStats();
-  }, []);
+  socket.onerror = (error) => {
+    console.error("Admin WebSocket error:", error);
+  };
+
+  socket.onclose = () => {
+    console.log("Admin WebSocket disconnected");
+  };
+
+  return () => socket.close();
+}, []);
+
+
 
   const cards = [
     {
@@ -195,9 +247,9 @@ export default function AdminDashboard() {
         <div className="mt-auto border-t p-5">
           <button
             onClick={() => {
-              localStorage.removeItem("access_token");
-              localStorage.removeItem("refresh_token");
-              localStorage.removeItem("role");
+              sessionStorage.removeItem("access_token");
+              sessionStorage.removeItem("refresh_token");
+              sessionStorage.removeItem("role");
               window.location.href = "/login";
             }}
             className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-red-600 hover:bg-red-50"
@@ -361,7 +413,11 @@ export default function AdminDashboard() {
             <MenuManager />
           ) : activePage === "Orders" ? (
             <OrdersManager />
-          ) : (
+          ) : activePage === "Staff Management" ? (
+            <StaffManager />
+          ) : activePage === "Tables & QR Generator" ? (
+            <TablesManager />
+          ):( 
             <div className="rounded-2xl border border-gray-100 bg-white p-10 text-center shadow-sm">
               <h3 className="text-xl font-bold">{activePage}</h3>
 
@@ -375,3 +431,4 @@ export default function AdminDashboard() {
     </div>
   );
 }
+

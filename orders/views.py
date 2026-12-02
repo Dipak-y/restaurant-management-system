@@ -7,6 +7,8 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from django.core import signing
+
 from .models import Order, OrderItem
 from .serializers import CreateOrderSerializer, OrderSerializer
 
@@ -14,6 +16,7 @@ from table.models import DinningTable
 from menu.models import MenuItem
 from kitchen.models import KitchenOrder, KitchenOrderItem
 from accounts.permissions import IsManagerOrWaiter
+from .events import broadcast_new_order, broadcast_order_updated
 
 class CreateOrderView(generics.CreateAPIView):
     serializer_class = CreateOrderSerializer
@@ -106,6 +109,7 @@ class CreateOrderView(generics.CreateAPIView):
 
             raise
 
+        broadcast_new_order(order)
         return Response(
             OrderSerializer(order).data,
             status=status.HTTP_201_CREATED
@@ -162,6 +166,8 @@ class VerifyOrderView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
 
+        broadcast_order_updated(order)
+
         return Response({
             "message": "Order verified and sent to kitchen successfully.",
             "order": OrderSerializer(order).data,
@@ -201,10 +207,18 @@ class CustomerOrderTrackingView(APIView):
                 status=status.HTTP_404_NOT_FOUND
             )
 
-        return Response(
-            OrderSerializer(order).data,
-            status=status.HTTP_200_OK
+        customer_token = signing.dumps(
+            {
+                "order_id": order.id,
+                "phone": order.customer_phone,
+            },
+            salt="customer-order-tracking",
         )
+
+        response_data = OrderSerializer(order).data
+        response_data["tracking_token"] = customer_token
+
+        return Response(response_data, status=200)
 
 class ServeOrderView(APIView):
     permission_classes = [IsManagerOrWaiter]
@@ -258,6 +272,8 @@ class ServeOrderView(APIView):
                 {"detail": "Order not found."},
                 status=status.HTTP_404_NOT_FOUND
             )
+
+        broadcast_order_updated(order)
 
         return Response(
             {

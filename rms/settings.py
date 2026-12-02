@@ -39,7 +39,10 @@ SECRET_KEY = "django-insecure-9szvj7mgk*eiljxte=83*wg-9zg5dxs3)_gw6q$dl!e@@sh(&n
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+     "127.0.0.1",
+    "localhost",
+]
 
 
 # Application definition
@@ -50,9 +53,15 @@ INSTALLED_APPS = [
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
+    "daphne",
     "django.contrib.staticfiles",
 
+    
+    "channels",
     "rest_framework_simplejwt.token_blacklist",
+
+    "cloudinary",
+    "cloudinary_storage",
 
     "rest_framework",
     "corsheaders",
@@ -172,6 +181,14 @@ REST_FRAMEWORK = {
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5174",
 ]
 
+ASGI_APPLICATION = "rms.asgi.application"
 
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels.layers.InMemoryChannelLayer",
+    }
+}

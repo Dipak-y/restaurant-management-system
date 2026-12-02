@@ -1,38 +1,68 @@
 
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Login from "./pages/Login";
-
 
 import CustomerMenu from "./pages/customer/CustomerMenu";
 import CustomerCart from "./pages/customer/CustomerCart";
 import CustomerCheckout from "./pages/customer/CustomerCheckout";
 import CustomerOrderSuccess from "./pages/customer/CustomerOrderSuccess";
 import CustomerOrderTracking from "./pages/customer/CustomerOrderTracking";
+
 import StaffOrders from "./pages/staff/StaffOrders";
 import KitchenDashboard from "./pages/kitchen/KitchenDashboard";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+
+import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Customer Routes */}
+        {/* Public Customer Routes */}
         <Route path="/table/:qrToken" element={<CustomerMenu />} />
         <Route path="/table/:qrToken/cart" element={<CustomerCart />} />
         <Route path="/table/:qrToken/checkout" element={<CustomerCheckout />} />
-        <Route path="/table/:qrToken/order-success" element={<CustomerOrderSuccess />}/>
+        <Route path="/table/:qrToken/order-success" element={<CustomerOrderSuccess />} />
         <Route path="/table/:qrToken/track" element={<CustomerOrderTracking />} />
-        <Route path="/staff/orders" element={<StaffOrders />} />
-        <Route path="/kitchen/dashboard" element={<KitchenDashboard />} />
-        <Route path="/admin/dashboard" element={<AdminDashboard />} />
 
-        {/* Staff Routes */}
+        {/* Public Login */}
         <Route path="/login" element={<Login />} />
-        
+
+        {/* Admin Protected Routes */}
+        <Route element={<ProtectedRoute allowedRoles={["ADMIN", "SUPERUSER"]} />}>
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+        </Route>
+
+        {/* Staff Protected Routes */}
+        <Route element={<ProtectedRoute allowedRoles={["WAITER", "MANAGER"]} />}>
+          <Route path="/staff/orders" element={<StaffOrders />} />
+        </Route>
+
+        {/* Kitchen Protected Routes */}
+        <Route element={<ProtectedRoute allowedRoles={["KITCHEN"]} />}>
+          <Route path="/kitchen/dashboard" element={<KitchenDashboard />} />
+        </Route>
+
+        {/* Unauthorized */}
+        <Route
+          path="/unauthorized"
+          element={
+            <div className="flex min-h-screen items-center justify-center">
+              <div className="text-center">
+                <h1 className="text-3xl font-bold">403 - Access Denied</h1>
+                <p className="mt-2">You don't have permission to access this page.</p>
+                <a href="/login" className="mt-4 inline-block text-blue-600">
+                  Back to Login
+                </a>
+              </div>
+            </div>
+          }
+        />
 
         {/* Default Route */}
-        <Route path="*" element={<Login />} />
+        <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>
   );
