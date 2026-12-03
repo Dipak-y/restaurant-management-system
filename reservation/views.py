@@ -1,7 +1,8 @@
 
 from rest_framework import generics
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny
 
+from accounts.permissions import IsAdminOrManager
 from .models import Reservation
 from .serializers import ReservationSerializer
 
@@ -13,24 +14,23 @@ class ReservationCreateView(generics.CreateAPIView):
     permission_classes = [AllowAny]
 
 
-# Show only active reservations
+# Admin/Manager views all reservations
 class ReservationListView(generics.ListAPIView):
     serializer_class = ReservationSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminOrManager]
 
     def get_queryset(self):
         return (
             Reservation.objects
-            .filter(status__in=["PENDING", "CONFIRMED"])
             .select_related("table")
-            .order_by("reservation_date", "reservation_time")
+            .order_by("-reservation_date", "-reservation_time")
         )
 
 
-# View and update a reservation
+# Admin/Manager views and updates reservations
 class ReservationDetailView(generics.RetrieveUpdateAPIView):
     serializer_class = ReservationSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminOrManager]
 
     def get_queryset(self):
         return Reservation.objects.select_related("table").all()

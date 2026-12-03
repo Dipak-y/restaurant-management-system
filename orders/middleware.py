@@ -24,12 +24,17 @@ def get_user_from_token(token):
 
 
 class JWTAuthMiddleware:
+
+    def __init__(self, app):
+        self.app = app
+
     async def __call__(self, scope, receive, send):
         query_string = scope.get("query_string", b"").decode()
         params = parse_qs(query_string)
 
         # Customer authentication
         customer_tokens = params.get("customer_token")
+
         if customer_tokens:
             try:
                 data = signing.loads(
@@ -37,14 +42,17 @@ class JWTAuthMiddleware:
                     salt="customer-order-tracking",
                     max_age=86400,
                 )
+
                 scope["customer_order_id"] = data["order_id"]
                 scope["user"] = AnonymousUser()
+
             except signing.BadSignature:
                 scope["user"] = AnonymousUser()
 
         # Staff/Admin authentication
         else:
             token_values = params.get("token")
+
             if token_values:
                 scope["user"] = await get_user_from_token(token_values[0])
             else:

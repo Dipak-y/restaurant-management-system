@@ -4,6 +4,10 @@ import MenuManager from "./MenuManager";
 import OrdersManager from "./OrdersManager";
 import StaffManager from "./StaffManager";
 import TablesManager from "./TablesManager";
+import ReservationsManager from "./ReservationsManager";
+import AnalyticsManager from "./AnalyticsManager";
+import ReportsManager from "./ReportsManager";
+import SettingsManager from "./SettingsManager";
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -417,7 +421,15 @@ useEffect(() => {
             <StaffManager />
           ) : activePage === "Tables & QR Generator" ? (
             <TablesManager />
-          ):( 
+          ) : activePage === "Reservations" ? (
+            <ReservationsManager />
+          ) : activePage === "Analytics" ? (
+            <AnalyticsManager />
+          ) : activePage === "Reports" ? (
+            <ReportsManager />
+          ) : activePage == "Settings" ? (
+            <SettingsManager />
+          ) : (
             <div className="rounded-2xl border border-gray-100 bg-white p-10 text-center shadow-sm">
               <h3 className="text-xl font-bold">{activePage}</h3>
 

@@ -23,6 +23,8 @@ def get_user_role(user):
 class OrderConsumer(AsyncJsonWebsocketConsumer):
 
     async def connect(self):
+        self.groups_to_join = []
+
         # Customer connection
         customer_order_id = self.scope.get("customer_order_id")
 
@@ -34,7 +36,7 @@ class OrderConsumer(AsyncJsonWebsocketConsumer):
                 self.channel_name
             )
 
-            self.groups_to_join = [group]
+            self.groups_to_join.append(group)
             await self.accept()
 
             print(f"Customer WebSocket connected to order {customer_order_id}")
@@ -42,9 +44,37 @@ class OrderConsumer(AsyncJsonWebsocketConsumer):
 
         # Staff/Admin connection
         user = self.scope.get("user")
+
         if not user or not user.is_authenticated:
             await self.close(code=4401)
             return
+
+        role = await get_user_role(user)
+
+        role_groups = {
+            "ADMIN": "admins",
+            "MANAGER": "waiters",
+            "WAITER": "waiters",
+            "KITCHEN": "kitchen",
+        }
+
+        group = role_groups.get(role)
+
+        if not group:
+            await self.close(code=4403)
+            return
+
+        await self.channel_layer.group_add(
+            group,
+            self.channel_name
+        )
+
+        self.groups_to_join.append(group)
+
+        # Important: accept the WebSocket connection
+        await self.accept()
+
+        print(f"WebSocket connected: {user.username} -> {group}")
 
     async def disconnect(self, close_code):
         for group in getattr(self, "groups_to_join", []):
@@ -75,8 +105,11 @@ class OrderConsumer(AsyncJsonWebsocketConsumer):
         await self.send_json({
             "type": "order_updated",
             "order_id": event["order_id"],
-            "message": event.get("message", "Order status updated!"),
-        })    
+            "message": event.get(
+                "message",
+                "Order status updated!"
+            ),
+        })
 
     async def test_message(self, event):
         await self.send_json({

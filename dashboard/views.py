@@ -81,12 +81,18 @@ class OrdersView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return (
-            Order.objects
-            .select_related("table")
-            .prefetch_related("items__menu_item")
-            .order_by("-created_at")
+        return Order.objects.select_related("table").prefetch_related(
+            "items__menu_item"
+        ).order_by("-created_at")
+
+    def get(self, request):
+        orders = self.get_queryset()
+        serializer = OrderSerializer(
+            orders,
+            many=True,
+            context={"request": request}
         )
+        return Response(serializer.data)
 
     def get(self, request):
         orders = self.get_queryset()
