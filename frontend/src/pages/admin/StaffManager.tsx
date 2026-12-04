@@ -12,6 +12,7 @@ import {
   Save,
   Upload,
   FileText,
+  KeyRound,
 } from "lucide-react";
 import api from "../../services/api";
 
@@ -32,6 +33,7 @@ interface Staff {
   phone: string;
   profile_image: string | null;
   is_active: boolean;
+  must_change_password: boolean;
   created_at: string;
   documents: StaffDocument[];
 }
@@ -107,6 +109,17 @@ export default function StaffManager() {
     // Initial load only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handlePasswordReset = async (member: Staff) => {
+    const password = window.prompt(`Set a temporary password for ${member.username}. They must change it at next login.`);
+    if (!password) return;
+    try {
+      await api.post(`accounts/staff/${member.id}/reset-password/`, { new_password: password });
+      window.alert("Password reset. The staff member will be required to change it at next login.");
+    } catch (err: any) {
+      window.alert(err.response?.data?.new_password?.join(" ") || err.response?.data?.detail || "Unable to reset password.");
+    }
+  };
 
   const openAddModal = () => {
     setForm(emptyForm);
@@ -316,7 +329,7 @@ export default function StaffManager() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold">Staff Management</h2>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-ink-muted">
             View and manage your restaurant staff.
           </p>
         </div>
@@ -325,7 +338,7 @@ export default function StaffManager() {
           <button
             onClick={fetchStaff}
             disabled={loading}
-            className="flex items-center gap-2 rounded-xl border bg-white px-4 py-2 text-sm hover:bg-gray-50"
+            className="flex items-center gap-2 rounded-xl border bg-surface px-4 py-2 text-sm hover:bg-surface-2"
           >
             <RefreshCw size={16} />
             Refresh
@@ -333,7 +346,7 @@ export default function StaffManager() {
 
           <button
             onClick={openAddModal}
-            className="flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+            className="flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand"
           >
             <Plus size={17} />
             Add Staff
@@ -343,16 +356,16 @@ export default function StaffManager() {
 
       {/* Statistics */}
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border bg-surface p-5 shadow-sm">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-gray-500">Total Staff</p>
-            <Users className="text-orange-500" />
+            <p className="text-sm text-ink-muted">Total Staff</p>
+            <Users className="text-aqua" />
           </div>
           <h3 className="mt-3 text-2xl font-bold">{staff.length}</h3>
         </div>
 
-        <div className="rounded-2xl border bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Active Staff</p>
+        <div className="rounded-2xl border bg-surface p-5 shadow-sm">
+          <p className="text-sm text-ink-muted">Active Staff</p>
           <h3 className="mt-3 text-2xl font-bold">
             {staff.filter((member) => member.is_active).length}
           </h3>
@@ -361,7 +374,7 @@ export default function StaffManager() {
 
       {/* Error */}
       {error && (
-        <div className="mb-5 flex items-center gap-2 rounded-xl bg-red-50 p-4 text-sm text-red-700">
+        <div className="mb-5 flex items-center gap-2 rounded-xl bg-danger/15 p-4 text-sm text-danger">
           <AlertCircle size={18} />
           {error}
         </div>
@@ -369,17 +382,17 @@ export default function StaffManager() {
 
       {/* Staff Table */}
       {loading ? (
-        <div className="rounded-2xl border bg-white p-10 text-center text-gray-500">
+        <div className="rounded-2xl border bg-surface p-10 text-center text-ink-muted">
           Loading staff members...
         </div>
       ) : !error && staff.length === 0 ? (
-        <div className="rounded-2xl border bg-white p-10 text-center text-gray-500">
+        <div className="rounded-2xl border bg-surface p-10 text-center text-ink-muted">
           No staff members found.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-2xl border bg-surface shadow-sm">
           <table className="w-full text-left text-sm">
-            <thead className="border-b bg-gray-50 text-gray-500">
+            <thead className="border-b bg-surface-2 text-ink-muted">
               <tr>
                 <th className="px-5 py-4">Staff Member</th>
                 <th className="px-5 py-4">Role</th>
@@ -392,7 +405,7 @@ export default function StaffManager() {
 
             <tbody className="divide-y">
               {staff.map((member) => (
-                <tr key={member.id} className="hover:bg-gray-50">
+                <tr key={member.id} className="hover:bg-surface-2">
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
                       {member.profile_image ? (
@@ -402,7 +415,7 @@ export default function StaffManager() {
                           className="h-10 w-10 rounded-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-100 font-bold text-orange-600">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand/20 font-bold text-aqua">
                           {member.username.charAt(0).toUpperCase()}
                         </div>
                       )}
@@ -413,7 +426,7 @@ export default function StaffManager() {
                             ? `${member.first_name} ${member.last_name}`
                             : member.username}
                         </p>
-                        <p className="text-xs text-gray-400">
+                        <p className="text-xs text-ink-faint">
                           @{member.username}
                         </p>
                       </div>
@@ -429,8 +442,8 @@ export default function StaffManager() {
                       onClick={() => handleStatusChange(member)}
                       className={`rounded-full px-3 py-1 text-xs font-semibold ${
                         member.is_active
-                          ? "bg-green-100 text-green-700"
-                          : "bg-red-100 text-red-700"
+                          ? "bg-ok/15 text-ok"
+                          : "bg-danger/15 text-danger"
                       }`}
                     >
                       {member.is_active ? "Active" : "Inactive"}
@@ -442,7 +455,7 @@ export default function StaffManager() {
                       <button
                         title="View details"
                         onClick={() => openViewModal(member)}
-                        className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
+                        className="rounded-lg p-2 text-info hover:bg-info/15"
                       >
                         <Eye size={17} />
                       </button>
@@ -450,15 +463,17 @@ export default function StaffManager() {
                       <button
                         title="Edit staff"
                         onClick={() => openEditModal(member)}
-                        className="rounded-lg p-2 text-orange-600 hover:bg-orange-50"
+                        className="rounded-lg p-2 text-aqua hover:bg-brand/10"
                       >
                         <Pencil size={17} />
                       </button>
 
+                      <button title="Reset password" onClick={() => void handlePasswordReset(member)} className="rounded-lg p-2 text-warn hover:bg-warn/15"><KeyRound size={17}/></button>
+
                       <button
                         title="Delete staff"
                         onClick={() => handleDeleteStaff(member)}
-                        className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                        className="rounded-lg p-2 text-danger hover:bg-danger/15"
                       >
                         <Trash2 size={17} />
                       </button>
@@ -474,7 +489,7 @@ export default function StaffManager() {
       {/* Add / Edit Modal */}
       {(modal === "add" || modal === "edit") && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
-          <div className="my-8 w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl">
+          <div className="my-8 w-full max-w-2xl rounded-2xl bg-surface p-6 shadow-xl">
             <div className="mb-5 flex items-center justify-between">
               <h3 className="text-xl font-bold">
                 {modal === "add" ? "Add New Staff" : "Edit Staff"}
@@ -611,7 +626,7 @@ export default function StaffManager() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex items-center gap-2 rounded-lg bg-orange-500 px-5 py-2 font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                  className="flex items-center gap-2 rounded-lg bg-brand px-5 py-2 font-semibold text-white hover:bg-brand disabled:opacity-50"
                 >
                   <Save size={16} />
                   {saving ? "Saving..." : "Save Staff"}
@@ -625,7 +640,7 @@ export default function StaffManager() {
       {/* Staff Details Modal */}
       {modal === "view" && selectedStaff && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
-          <div className="my-8 w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl">
+          <div className="my-8 w-full max-w-2xl rounded-2xl bg-surface p-6 shadow-xl">
             <div className="mb-6 flex items-center justify-between">
               <h3 className="text-xl font-bold">Staff Profile</h3>
               <button onClick={closeModal}>
@@ -641,7 +656,7 @@ export default function StaffManager() {
                   className="h-20 w-20 rounded-full object-cover"
                 />
               ) : (
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-orange-100 text-2xl font-bold text-orange-600">
+                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-brand/20 text-2xl font-bold text-aqua">
                   {selectedStaff.username.charAt(0).toUpperCase()}
                 </div>
               )}
@@ -650,32 +665,32 @@ export default function StaffManager() {
                 <h4 className="text-xl font-bold">
                   {selectedStaff.first_name} {selectedStaff.last_name}
                 </h4>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-ink-muted">
                   @{selectedStaff.username}
                 </p>
-                <p className="mt-1 text-sm font-semibold text-orange-600">
+                <p className="mt-1 text-sm font-semibold text-aqua">
                   {selectedStaff.role}
                 </p>
               </div>
             </div>
 
-            <div className="mb-6 grid gap-4 rounded-xl bg-gray-50 p-4 sm:grid-cols-2">
+            <div className="mb-6 grid gap-4 rounded-xl bg-surface-2 p-4 sm:grid-cols-2">
               <div>
-                <p className="text-xs text-gray-500">Email</p>
+                <p className="text-xs text-ink-muted">Email</p>
                 <p className="font-medium">{selectedStaff.email || "—"}</p>
               </div>
               <div>
-                <p className="text-xs text-gray-500">Phone</p>
+                <p className="text-xs text-ink-muted">Phone</p>
                 <p className="font-medium">{selectedStaff.phone || "—"}</p>
               </div>
               <div>
-                <p className="text-xs text-gray-500">Status</p>
+                <p className="text-xs text-ink-muted">Status</p>
                 <p className="font-medium">
                   {selectedStaff.is_active ? "Active" : "Inactive"}
                 </p>
               </div>
               <div>
-                <p className="text-xs text-gray-500">Joined</p>
+                <p className="text-xs text-ink-muted">Joined</p>
                 <p className="font-medium">
                   {new Date(selectedStaff.created_at).toLocaleDateString()}
                 </p>
@@ -694,10 +709,10 @@ export default function StaffManager() {
                       className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
                     >
                       <div className="flex items-center gap-2">
-                        <FileText className="text-orange-500" size={20} />
+                        <FileText className="text-aqua" size={20} />
                         <div>
                           <p className="font-medium">{document.title}</p>
-                          <p className="text-xs text-gray-500">
+                          <p className="text-xs text-ink-muted">
                             {new Date(document.uploaded_at).toLocaleDateString()}
                           </p>
                         </div>
@@ -708,13 +723,13 @@ export default function StaffManager() {
                           href={document.file}
                           target="_blank"
                           rel="noreferrer"
-                          className="text-sm font-medium text-blue-600 hover:underline"
+                          className="text-sm font-medium text-info hover:underline"
                         >
                           View / Download
                         </a>
                         <button
                           onClick={() => handleDocumentDelete(document.id)}
-                          className="text-sm font-medium text-red-600 hover:underline"
+                          className="text-sm font-medium text-danger hover:underline"
                         >
                           Delete
                         </button>
@@ -723,7 +738,7 @@ export default function StaffManager() {
                   ))}
                 </div>
               ) : (
-                <p className="rounded-lg bg-gray-50 p-4 text-sm text-gray-500">
+                <p className="rounded-lg bg-surface-2 p-4 text-sm text-ink-muted">
                   No documents uploaded yet.
                 </p>
               )}
@@ -755,7 +770,7 @@ export default function StaffManager() {
               <button
                 type="submit"
                 disabled={uploadingDocument}
-                className="flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand disabled:opacity-50"
               >
                 <Upload size={16} />
                 {uploadingDocument ? "Uploading..." : "Upload Document"}
@@ -765,7 +780,7 @@ export default function StaffManager() {
             <div className="mt-5 flex justify-end">
               <button
                 onClick={() => openEditModal(selectedStaff)}
-                className="flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white"
+                className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white"
               >
                 <Pencil size={16} />
                 Edit Profile

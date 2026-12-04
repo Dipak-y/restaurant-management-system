@@ -241,7 +241,7 @@ export default function TablesManager() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold">Tables & QR Generator</h2>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-ink-muted">
             Manage restaurant tables and customer QR codes.
           </p>
         </div>
@@ -250,7 +250,7 @@ export default function TablesManager() {
           <button
             onClick={fetchTables}
             disabled={loading}
-            className="flex items-center gap-2 rounded-xl border bg-white px-4 py-2 text-sm hover:bg-gray-50"
+            className="flex items-center gap-2 rounded-xl border bg-surface px-4 py-2 text-sm hover:bg-surface-2"
           >
             <RefreshCw size={16} />
             Refresh
@@ -258,7 +258,7 @@ export default function TablesManager() {
 
           <button
             onClick={openCreateModal}
-            className="flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+            className="flex items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand"
           >
             <Plus size={17} />
             Add Table
@@ -268,18 +268,18 @@ export default function TablesManager() {
 
       {/* Summary */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Total Tables</p>
+        <div className="rounded-2xl border bg-surface p-5 shadow-sm">
+          <p className="text-sm text-ink-muted">Total Tables</p>
           <h3 className="mt-2 text-2xl font-bold">{tables.length}</h3>
         </div>
 
-        <div className="rounded-2xl border bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Active Tables</p>
+        <div className="rounded-2xl border bg-surface p-5 shadow-sm">
+          <p className="text-sm text-ink-muted">Active Tables</p>
           <h3 className="mt-2 text-2xl font-bold">{activeCount}</h3>
         </div>
 
-        <div className="rounded-2xl border bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">QR Codes Available</p>
+        <div className="rounded-2xl border bg-surface p-5 shadow-sm">
+          <p className="text-sm text-ink-muted">QR Codes Available</p>
           <h3 className="mt-2 text-2xl font-bold">
             {tables.filter((table) => table.is_active).length}
           </h3>
@@ -287,18 +287,18 @@ export default function TablesManager() {
       </div>
 
       {error && (
-        <div className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
+        <div className="rounded-xl bg-danger/15 p-4 text-sm text-danger">
           {error}
         </div>
       )}
 
       {/* Table Cards */}
       {loading ? (
-        <div className="rounded-2xl border bg-white p-10 text-center text-gray-500">
+        <div className="rounded-2xl border bg-surface p-10 text-center text-ink-muted">
           Loading tables...
         </div>
       ) : tables.length === 0 ? (
-        <div className="rounded-2xl border bg-white p-10 text-center text-gray-500">
+        <div className="rounded-2xl border bg-surface p-10 text-center text-ink-muted">
           <QrCode className="mx-auto mb-3" size={35} />
           No tables created yet. Click Add Table to begin.
         </div>
@@ -307,14 +307,14 @@ export default function TablesManager() {
           {tables.map((table) => (
             <div
               key={table.id}
-              className="rounded-2xl border bg-white p-5 shadow-sm"
+              className="rounded-2xl border bg-surface p-5 shadow-sm"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h3 className="text-xl font-bold">
                     Table {table.table_number}
                   </h3>
-                  <p className="mt-1 text-sm text-gray-500">
+                  <p className="mt-1 text-sm text-ink-muted">
                     {table.section || "No section specified"}
                   </p>
                 </div>
@@ -322,8 +322,8 @@ export default function TablesManager() {
                 <span
                   className={`rounded-full px-3 py-1 text-xs font-semibold ${
                     table.is_active
-                      ? "bg-green-100 text-green-700"
-                      : "bg-red-100 text-red-700"
+                      ? "bg-ok/15 text-ok"
+                      : "bg-danger/15 text-danger"
                   }`}
                 >
                   {table.is_active ? "QR Active" : "QR Disabled"}
@@ -331,7 +331,7 @@ export default function TablesManager() {
               </div>
 
               <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                <div className="flex flex-col items-center justify-center rounded-xl bg-gray-50 p-4">
+                <div className="flex flex-col items-center justify-center rounded-xl bg-surface-2 p-4">
                   <QRCodeCanvas
                     value={getGuestUrl(table)}
                     size={180}
@@ -341,34 +341,34 @@ export default function TablesManager() {
                       qrRefs.current[table.id] = element;
                     }}
                   />
-                  <p className="mt-2 text-xs text-gray-500">
+                  <p className="mt-2 text-xs text-ink-muted">
                     Scan to view menu
                   </p>
                 </div>
 
                 <div className="space-y-3">
                   <div className="flex items-center gap-2 text-sm">
-                    <Users size={17} className="text-orange-500" />
+                    <Users size={17} className="text-aqua" />
                     <span>{table.capacity} Guests</span>
                   </div>
 
                   <div>
-                    <p className="text-xs text-gray-500">Location Note</p>
+                    <p className="text-xs text-ink-muted">Location Note</p>
                     <p className="mt-1 text-sm">
                       {table.location_note || "No location note"}
                     </p>
                   </div>
 
                   <div>
-                    <p className="text-xs text-gray-500">Table Status</p>
+                    <p className="text-xs text-ink-muted">Table Status</p>
                     <p className="mt-1 text-sm font-semibold">
                       {table.status}
                     </p>
                   </div>
 
                   <div>
-                    <p className="text-xs text-gray-500">QR Token</p>
-                    <p className="mt-1 break-all font-mono text-xs text-gray-500">
+                    <p className="text-xs text-ink-muted">QR Token</p>
+                    <p className="mt-1 break-all font-mono text-xs text-ink-muted">
                       {table.qr_token}
                     </p>
                   </div>
@@ -378,7 +378,7 @@ export default function TablesManager() {
               <div className="mt-5 flex flex-wrap gap-2 border-t pt-4">
                 <button
                   onClick={() => openEditModal(table)}
-                  className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-gray-50"
+                  className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-surface-2"
                 >
                   <Pencil size={15} />
                   Edit
@@ -387,7 +387,7 @@ export default function TablesManager() {
                 <button
                   onClick={() => downloadQR(table)}
                   disabled={!table.is_active}
-                  className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-40"
+                  className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-surface-2 disabled:opacity-40"
                 >
                   <Download size={15} />
                   Download
@@ -396,7 +396,7 @@ export default function TablesManager() {
                 <button
                   onClick={() => printQR(table)}
                   disabled={!table.is_active}
-                  className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-40"
+                  className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-surface-2 disabled:opacity-40"
                 >
                   <Printer size={15} />
                   Print
@@ -405,7 +405,7 @@ export default function TablesManager() {
                 <button
                   onClick={() => openGuestPage(table)}
                   disabled={!table.is_active}
-                  className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-40"
+                  className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-surface-2 disabled:opacity-40"
                 >
                   <ExternalLink size={15} />
                   Guest Page
@@ -413,7 +413,7 @@ export default function TablesManager() {
 
                 <button
                   onClick={() => handleDelete(table)}
-                  className="flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                  className="flex items-center gap-2 rounded-lg border border-danger/30 px-3 py-2 text-sm text-danger hover:bg-danger/15"
                 >
                   <Trash2 size={15} />
                   Delete
@@ -427,7 +427,7 @@ export default function TablesManager() {
       {/* Create / Edit Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4">
-          <div className="my-6 w-full max-w-xl rounded-2xl bg-white p-6 shadow-xl">
+          <div className="my-6 w-full max-w-xl rounded-2xl bg-surface p-6 shadow-xl">
             <div className="mb-5 flex items-center justify-between">
               <h3 className="text-xl font-bold">
                 {editingTable ? "Edit Table" : "Add Restaurant Table"}
@@ -529,7 +529,7 @@ export default function TablesManager() {
                       is_active: e.target.checked,
                     }))
                   }
-                  className="h-4 w-4 accent-orange-500"
+                  className="h-4 w-4 accent-aqua"
                 />
                 Enable customer QR access
               </label>
@@ -546,7 +546,7 @@ export default function TablesManager() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="flex items-center gap-2 rounded-lg bg-orange-500 px-5 py-2 font-semibold text-white hover:bg-orange-600 disabled:opacity-50"
+                  className="flex items-center gap-2 rounded-lg bg-brand px-5 py-2 font-semibold text-white hover:bg-brand disabled:opacity-50"
                 >
                   <Save size={16} />
                   {saving

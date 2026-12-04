@@ -2,6 +2,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 
 import Login from "./pages/Login";
+import ChangePassword from "./pages/ChangePassword";
 
 import CustomerMenu from "./pages/customer/CustomerMenu";
 import CustomerCart from "./pages/customer/CustomerCart";
@@ -30,6 +31,9 @@ function App() {
         <Route path="/login" element={<Login />} />
 
         {/* Admin Protected Routes */}
+        <Route element={<ProtectedRoute allowedRoles={["ADMIN", "SUPERUSER", "WAITER", "MANAGER", "KITCHEN"]} />}>
+          <Route path="/change-password" element={<ChangePassword />} />
+        </Route>
         <Route element={<ProtectedRoute allowedRoles={["ADMIN", "SUPERUSER"]} />}>
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
         </Route>

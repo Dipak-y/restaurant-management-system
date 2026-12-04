@@ -58,7 +58,13 @@ class RestaurantSettings(models.Model):
     tax_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     service_charge_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     qr_ordering_enabled = models.BooleanField(default=True)
+    online_ordering_enabled = models.BooleanField(default=True)
+    customer_ordering_available = models.BooleanField(default=True)
     minimum_order_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    new_order_sound = models.BooleanField(default=True)
+    waiter_call_alerts = models.BooleanField(default=True)
+    kitchen_notifications = models.BooleanField(default=True)
+    reservation_notifications = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

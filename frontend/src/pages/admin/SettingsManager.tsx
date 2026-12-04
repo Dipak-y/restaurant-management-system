@@ -1,7 +1,8 @@
 
 import { useEffect, useState } from "react";
-import { Save, RefreshCw } from "lucide-react";
+import { Save, RefreshCw, ShieldCheck } from "lucide-react";
 import api from "../../services/api";
+import { useAuth } from "../../context/AuthContext";
 
 const RESTAURANT_ID = 1;
 const SETTINGS_ID = 1;
@@ -14,6 +15,7 @@ interface Restaurant {
   address: string;
   website: string;
   is_active: boolean;
+  logo?: string | null;
 }
 
 interface BusinessSettings {
@@ -21,7 +23,13 @@ interface BusinessSettings {
   tax_rate: number | string;
   service_charge_rate: number | string;
   qr_ordering_enabled: boolean;
+  online_ordering_enabled: boolean;
+  customer_ordering_available: boolean;
   minimum_order_amount: number | string;
+  new_order_sound: boolean;
+  waiter_call_alerts: boolean;
+  kitchen_notifications: boolean;
+  reservation_notifications: boolean;
 }
 
 interface OperatingHour {
@@ -48,7 +56,13 @@ const initialSettings: BusinessSettings = {
   tax_rate: 0,
   service_charge_rate: 0,
   qr_ordering_enabled: true,
+  online_ordering_enabled: true,
+  customer_ordering_available: true,
   minimum_order_amount: 0,
+  new_order_sound: true,
+  waiter_call_alerts: true,
+  kitchen_notifications: true,
+  reservation_notifications: true,
 };
 
 export default function SettingsManager() {
@@ -65,6 +79,14 @@ export default function SettingsManager() {
   const [savingHour, setSavingHour] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [securityMessage, setSecurityMessage] = useState("");
+  const [securityError, setSecurityError] = useState("");
+  const [activities, setActivities] = useState<{ username: string; action: string; created_at: string }[]>([]);
+  const [activeSessions, setActiveSessions] = useState<{ username: string; role: string; login_at: string }[]>([]);
+  const { logout } = useAuth();
 
   const fetchSettings = async () => {
     try {
@@ -93,6 +115,12 @@ export default function SettingsManager() {
           ? hoursRes.data
           : hoursRes.data.results || []
       );
+      try {
+        const activityRes = await api.get("accounts/security/activity/");
+        setActivities(Array.isArray(activityRes.data) ? activityRes.data : []);
+        const sessionsRes = await api.get("accounts/security/sessions/");
+        setActiveSessions(Array.isArray(sessionsRes.data) ? sessionsRes.data : []);
+      } catch { setActivities([]); }
     } catch (err) {
       console.error(err);
       setError("Unable to load restaurant settings.");
@@ -111,10 +139,13 @@ export default function SettingsManager() {
       setMessage("");
       setError("");
 
-      await api.patch(
-        `restaurant/${RESTAURANT_ID}/`,
-        restaurant
-      );
+      if (logoFile) {
+        const data = new FormData();
+        Object.entries(restaurant).forEach(([key, value]) => data.append(key, String(value ?? "")));
+        data.append("logo", logoFile);
+        await api.patch(`restaurant/${RESTAURANT_ID}/`, data, { headers: { "Content-Type": "multipart/form-data" } });
+        setLogoFile(null);
+      } else await api.patch(`restaurant/${RESTAURANT_ID}/`, restaurant);
 
       setMessage("Restaurant information updated successfully.");
     } catch (err) {
@@ -176,6 +207,20 @@ export default function SettingsManager() {
         hour.id === id ? { ...hour, [field]: value } : hour
       )
     );
+  };
+
+  const changePassword = async () => {
+    setSecurityError(""); setSecurityMessage("");
+    try {
+      const response = await api.post("accounts/password/change/", { current_password: currentPassword, new_password: newPassword });
+      setSecurityMessage(response.data.detail); setCurrentPassword(""); setNewPassword("");
+    } catch (err: any) { setSecurityError(err.response?.data?.detail || err.response?.data?.new_password?.join(" ") || "Unable to change password."); }
+  };
+
+  const logoutAllDevices = async () => {
+    if (!window.confirm("Sign out all devices for your account?")) return;
+    try { await api.post("accounts/logout/all/"); await logout(); }
+    catch { setSecurityError("Unable to revoke all sessions."); }
   };
 
   if (loading) {
@@ -285,6 +330,11 @@ export default function SettingsManager() {
             />
           </div>
 
+          <div className="md:col-span-2">
+            <label className="block text-sm mb-2">Restaurant logo</label>
+            {restaurant.logo && <img src={restaurant.logo.startsWith("http") ? restaurant.logo : `http://127.0.0.1:8000${restaurant.logo}`} alt="Current restaurant logo" className="mb-2 h-16 w-16 rounded-lg object-cover" />}
+            <input type="file" accept="image/*" onChange={e => setLogoFile(e.target.files?.[0] || null)} className="w-full border rounded-lg px-3 py-2" />
+          </div>
           <div className="md:col-span-2">
             <label className="block text-sm mb-2">Description</label>
             <textarea
@@ -409,6 +459,8 @@ export default function SettingsManager() {
           />
           Enable QR ordering
         </label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.online_ordering_enabled} onChange={e => setSettings({ ...settings, online_ordering_enabled: e.target.checked })} />Enable online ordering</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.customer_ordering_available} onChange={e => setSettings({ ...settings, customer_ordering_available: e.target.checked })} />Customer ordering is currently available</label>
 
         <button
           onClick={updateBusinessSettings}
@@ -418,6 +470,25 @@ export default function SettingsManager() {
           <Save size={16} />
           {savingSettings ? "Saving..." : "Save Business Settings"}
         </button>
+      </section>
+
+      <section className="bg-white border rounded-xl p-6 space-y-4">
+        <h3 className="text-lg font-semibold">Notification Preferences</h3>
+        {([["new_order_sound", "New order sound"], ["waiter_call_alerts", "Waiter call alerts"], ["kitchen_notifications", "Kitchen notifications"], ["reservation_notifications", "Reservation notifications"]] as const).map(([key, label]) => <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settings[key]} onChange={e => setSettings({ ...settings, [key]: e.target.checked })} />{label}</label>)}
+        <button onClick={updateBusinessSettings} disabled={savingSettings} className="flex items-center gap-2 bg-blue-600 text-white rounded-lg px-5 py-2 disabled:opacity-50"><Save size={16}/>{savingSettings ? "Saving…" : "Save Notification Preferences"}</button>
+      </section>
+
+      <section className="bg-white border rounded-xl p-6 space-y-4">
+        <h3 className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck size={19}/>Privacy &amp; Security</h3>
+        <p className="text-sm text-gray-500">Passwords are write-only. Staff must provide their current password; password strength follows the server’s Django validators.</p>
+        {securityMessage && <p role="status" className="text-sm text-green-700">{securityMessage}</p>}{securityError && <p role="alert" className="text-sm text-red-600">{securityError}</p>}
+        <div className="grid gap-3 md:grid-cols-2"><input type="password" autoComplete="current-password" placeholder="Current password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} className="rounded-lg border px-3 py-2"/><input type="password" autoComplete="new-password" placeholder="New password" value={newPassword} onChange={e => setNewPassword(e.target.value)} className="rounded-lg border px-3 py-2"/></div>
+        <button onClick={() => void changePassword()} disabled={!currentPassword || !newPassword} className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50">Change my password</button>
+        <button onClick={() => void logoutAllDevices()} className="rounded-lg border px-4 py-2 text-sm">Log out all my devices</button>
+        <h4 className="pt-2 font-semibold">Active staff login sessions</h4>
+        <div className="overflow-auto rounded-lg border"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Account</th><th className="p-2">Role</th><th className="p-2">Signed in</th></tr></thead><tbody>{activeSessions.map((session, i) => <tr key={`${session.username}-${session.login_at}-${i}`} className="border-b"><td className="p-2">{session.username}</td><td className="p-2">{session.role}</td><td className="p-2">{new Date(session.login_at).toLocaleString()}</td></tr>)}</tbody></table>{activeSessions.length === 0 && <p className="p-3 text-sm text-gray-500">No active sessions.</p>}</div>
+        <h4 className="pt-2 font-semibold">Recent security activity</h4>
+        <div className="max-h-60 overflow-auto rounded-lg border"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Account</th><th className="p-2">Activity</th><th className="p-2">Time</th></tr></thead><tbody>{activities.map((activity, i) => <tr key={`${activity.username}-${activity.created_at}-${i}`} className="border-b"><td className="p-2">{activity.username || "Unknown"}</td><td className="p-2">{activity.action.replaceAll("_", " ")}</td><td className="p-2">{new Date(activity.created_at).toLocaleString()}</td></tr>)}</tbody></table>{activities.length === 0 && <p className="p-3 text-sm text-gray-500">No activity recorded.</p>}</div>
       </section>
 
       {/* Operating Hours */}

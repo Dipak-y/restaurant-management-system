@@ -17,12 +17,16 @@ from menu.models import MenuItem
 from kitchen.models import KitchenOrder, KitchenOrderItem
 from accounts.permissions import IsManagerOrWaiter
 from .events import broadcast_new_order, broadcast_order_updated
+from restaurant.models import RestaurantSettings
 
 class CreateOrderView(generics.CreateAPIView):
     serializer_class = CreateOrderSerializer
     permission_classes = [AllowAny]
 
     def create(self, request, *args, **kwargs):
+        settings = RestaurantSettings.objects.filter(restaurant__is_active=True).first()
+        if settings and (not settings.qr_ordering_enabled or not settings.online_ordering_enabled or not settings.customer_ordering_available):
+            return Response({"detail": "Customer ordering is currently unavailable."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 

@@ -8,6 +8,7 @@ import ReservationsManager from "./ReservationsManager";
 import AnalyticsManager from "./AnalyticsManager";
 import ReportsManager from "./ReportsManager";
 import SettingsManager from "./SettingsManager";
+import AttendanceManager from "./AttendanceManager";
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -25,6 +26,8 @@ import {
   RefreshCw,
 } from "lucide-react";
 import api from "../../services/api";
+import WeekBars from "../../components/WeekBars";
+import { lastSevenDays } from "../../utils/week";
 
 interface DashboardStats {
   total_orders: number;
@@ -43,6 +46,7 @@ const navigation = [
   { name: "Tables & QR Generator", icon: Armchair },
   { name: "Menu Manager", icon: Utensils },
   { name: "Staff Management", icon: Users },
+  { name: "Attendance", icon: Users },
   { name: "Reservations", icon: CalendarCheck },
   { name: "Analytics", icon: ChartNoAxesCombined },
   { name: "Notifications and popup", icon: Bell },
@@ -56,6 +60,14 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [sales, setSales] = useState<{ date: string; revenue: number | string }[]>([]);
+
+  useEffect(() => {
+    api
+      .get("dashboard/sales/")
+      .then((response) => setSales(Array.isArray(response.data) ? response.data : []))
+      .catch(() => setSales([]));
+  }, []);
 
   
 const fetchStats = async () => {
@@ -79,6 +91,11 @@ const fetchStats = async () => {
     setLoading(false);
   }
 };
+
+
+useEffect(() => {
+  fetchStats();
+}, []);
 
 
 useEffect(() => {
@@ -131,25 +148,25 @@ useEffect(() => {
       title: "Total Orders",
       value: stats?.total_orders ?? 0,
       icon: ShoppingBag,
-      color: "bg-blue-100 text-blue-600",
+      color: "bg-info/15 text-info",
     },
     {
       title: "Today's Orders",
       value: stats?.today_orders ?? 0,
       icon: ChartNoAxesCombined,
-      color: "bg-purple-100 text-purple-600",
+      color: "bg-violet/15 text-violet",
     },
     {
       title: "Pending Orders",
       value: stats?.pending_orders ?? 0,
       icon: Bell,
-      color: "bg-orange-100 text-orange-600",
+      color: "bg-brand/20 text-aqua",
     },
     {
       title: "Completed Orders",
       value: stats?.completed_orders ?? 0,
       icon: FileText,
-      color: "bg-green-100 text-green-600",
+      color: "bg-ok/15 text-ok",
     },
     {
       title: "Today's Revenue",
@@ -157,30 +174,30 @@ useEffect(() => {
         stats?.today_revenue ?? 0
       ).toLocaleString()}`,
       icon: ChartNoAxesCombined,
-      color: "bg-emerald-100 text-emerald-600",
+      color: "bg-ok/15 text-ok",
     },
     {
       title: "Total Tables",
       value: stats?.total_tables ?? 0,
       icon: Armchair,
-      color: "bg-pink-100 text-pink-600",
+      color: "bg-violet/15 text-violet",
     },
     {
       title: "Active Tables",
       value: stats?.active_tables ?? 0,
       icon: Armchair,
-      color: "bg-cyan-100 text-cyan-600",
+      color: "bg-info/15 text-info",
     },
     {
       title: "Menu Items",
       value: stats?.total_menu_items ?? 0,
       icon: Utensils,
-      color: "bg-amber-100 text-amber-600",
+      color: "bg-warn/15 text-warn",
     },
   ];
 
   return (
-    <div className="min-h-screen bg-[#f8f8f6] text-gray-800">
+    <div className="min-h-screen text-ink">
       {sidebarOpen && (
         <button
           aria-label="Close sidebar"
@@ -191,19 +208,19 @@ useEffect(() => {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r bg-white transition-transform lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r bg-surface transition-transform lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         <div className="flex items-center justify-between border-b px-6 py-6">
           <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-orange-500 p-2 text-white">
+            <div className="rounded-xl bg-brand p-2 text-white">
               <Utensils size={23} />
             </div>
 
             <div>
               <h1 className="text-lg font-bold">Restaurant</h1>
-              <p className="text-xs text-gray-500">Admin Panel</p>
+              <p className="text-xs text-ink-muted">Admin Panel</p>
             </div>
           </div>
 
@@ -217,7 +234,7 @@ useEffect(() => {
         </div>
 
         <div className="px-5 pt-6">
-          <p className="mb-3 text-xs font-bold uppercase tracking-wider text-gray-400">
+          <p className="mb-3 text-xs font-bold uppercase tracking-wider text-ink-faint">
             Main Menu
           </p>
 
@@ -235,8 +252,8 @@ useEffect(() => {
                   }}
                   className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-left text-sm font-medium transition ${
                     active
-                      ? "bg-orange-500 text-white shadow-md shadow-orange-200"
-                      : "text-gray-600 hover:bg-orange-50 hover:text-orange-600"
+                      ? "bg-brand text-white shadow-md shadow-brand/30"
+                      : "text-ink-muted hover:bg-brand/10 hover:text-aqua"
                   }`}
                 >
                   <Icon size={19} />
@@ -256,7 +273,7 @@ useEffect(() => {
               sessionStorage.removeItem("role");
               window.location.href = "/login";
             }}
-            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-red-600 hover:bg-red-50"
+            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold text-danger hover:bg-danger/15"
           >
             <LogOut size={19} />
             Logout
@@ -267,11 +284,11 @@ useEffect(() => {
       {/* Main Content */}
       <main className="min-h-screen lg:ml-72">
         {/* Header */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b bg-white px-5 py-4 md:px-8">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b bg-surface px-5 py-4 md:px-8">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="rounded-lg p-2 hover:bg-gray-100 lg:hidden"
+              className="rounded-lg p-2 hover:bg-surface-2 lg:hidden"
               aria-label="Open menu"
             >
               <Menu />
@@ -279,7 +296,7 @@ useEffect(() => {
 
             <div>
               <h2 className="text-xl font-bold">{activePage}</h2>
-              <p className="hidden text-sm text-gray-500 sm:block">
+              <p className="hidden text-sm text-ink-muted sm:block">
                 Restaurant Management System
               </p>
             </div>
@@ -288,7 +305,7 @@ useEffect(() => {
           <button
             onClick={fetchStats}
             disabled={loading}
-            className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-gray-50"
+            className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-surface-2"
           >
             <RefreshCw size={16} />
             Refresh
@@ -304,19 +321,19 @@ useEffect(() => {
                   Dashboard Overview
                 </h1>
 
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-ink-muted">
                   Here's what's happening in your restaurant today.
                 </p>
               </div>
 
               {error && (
-                <div className="mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">
+                <div className="mb-5 rounded-xl bg-danger/15 p-4 text-sm text-danger">
                   {error}
                 </div>
               )}
 
               {loading && !stats ? (
-                <div className="rounded-xl bg-white p-10 text-center text-gray-500">
+                <div className="rounded-xl bg-surface p-10 text-center text-ink-muted">
                   Loading dashboard statistics...
                 </div>
               ) : (
@@ -327,10 +344,10 @@ useEffect(() => {
                     return (
                       <div
                         key={card.title}
-                        className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm"
+                        className="rounded-2xl border border-line bg-surface p-5 shadow-sm"
                       >
                         <div className="flex items-center justify-between">
-                          <p className="text-sm font-medium text-gray-500">
+                          <p className="text-sm font-medium text-ink-muted">
                             {card.title}
                           </p>
 
@@ -348,32 +365,50 @@ useEffect(() => {
                 </div>
               )}
 
+              <section className="mt-7 rounded-2xl border border-line bg-surface p-6 shadow-sm">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                  <div>
+                    <h3 className="font-bold">Revenue, last 7 days</h3>
+                    <p className="mt-1 text-sm text-ink-muted">Completed orders only.</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-sm text-ink-muted">Today</p>
+                    <p className="font-display text-3xl font-semibold">
+                      Rs. {Number(stats?.today_revenue ?? 0).toLocaleString()}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-6">
+                  <WeekBars bars={lastSevenDays(sales)} unit=" Rs." />
+                </div>
+              </section>
+
               {/* Overview Details */}
               <div className="mt-7 grid gap-5 lg:grid-cols-2">
-                <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+                <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
                   <h3 className="font-bold">Order Summary</h3>
 
-                  <p className="mt-2 text-sm text-gray-500">
+                  <p className="mt-2 text-sm text-ink-muted">
                     Current order statistics
                   </p>
 
                   <div className="mt-6 space-y-4">
                     <div className="flex justify-between">
-                      <span className="text-gray-500">
+                      <span className="text-ink-muted">
                         Pending orders
                       </span>
                       <strong>{stats?.pending_orders ?? 0}</strong>
                     </div>
 
                     <div className="flex justify-between">
-                      <span className="text-gray-500">
+                      <span className="text-ink-muted">
                         Completed orders
                       </span>
                       <strong>{stats?.completed_orders ?? 0}</strong>
                     </div>
 
                     <div className="flex justify-between">
-                      <span className="text-gray-500">
+                      <span className="text-ink-muted">
                         Today's orders
                       </span>
                       <strong>{stats?.today_orders ?? 0}</strong>
@@ -381,30 +416,30 @@ useEffect(() => {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
+                <div className="rounded-2xl border border-line bg-surface p-6 shadow-sm">
                   <h3 className="font-bold">Table Overview</h3>
 
-                  <p className="mt-2 text-sm text-gray-500">
+                  <p className="mt-2 text-sm text-ink-muted">
                     Table availability information
                   </p>
 
                   <div className="mt-6 space-y-4">
                     <div className="flex justify-between">
-                      <span className="text-gray-500">
+                      <span className="text-ink-muted">
                         Total tables
                       </span>
                       <strong>{stats?.total_tables ?? 0}</strong>
                     </div>
 
                     <div className="flex justify-between">
-                      <span className="text-gray-500">
+                      <span className="text-ink-muted">
                         Active tables
                       </span>
                       <strong>{stats?.active_tables ?? 0}</strong>
                     </div>
 
                     <div className="flex justify-between">
-                      <span className="text-gray-500">
+                      <span className="text-ink-muted">
                         Menu items
                       </span>
                       <strong>{stats?.total_menu_items ?? 0}</strong>
@@ -427,13 +462,15 @@ useEffect(() => {
             <AnalyticsManager />
           ) : activePage === "Reports" ? (
             <ReportsManager />
-          ) : activePage == "Settings" ? (
+          ) : activePage === "Settings" ? (
             <SettingsManager />
+          ) : activePage === "Attendance" ? (
+            <AttendanceManager />
           ) : (
-            <div className="rounded-2xl border border-gray-100 bg-white p-10 text-center shadow-sm">
+            <div className="rounded-2xl border border-line bg-surface p-10 text-center shadow-sm">
               <h3 className="text-xl font-bold">{activePage}</h3>
 
-              <p className="mt-2 text-gray-500">
+              <p className="mt-2 text-ink-muted">
                 This section will be developed next.
               </p>
             </div>

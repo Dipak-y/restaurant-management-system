@@ -231,31 +231,31 @@ export default function MenuManager() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">Menu Manager</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-ink-muted">
             Manage food items, categories, prices and availability.
           </p>
         </div>
 
         <button
           onClick={loadData}
-          className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm hover:bg-gray-50"
+          className="flex items-center gap-2 rounded-lg border bg-surface px-4 py-2 text-sm hover:bg-surface-2"
         >
           <RefreshCw size={16} /> Refresh
         </button>
       </div>
 
       {error && (
-        <div className="whitespace-pre-wrap rounded-xl bg-red-50 p-4 text-sm text-red-700">
+        <div className="whitespace-pre-wrap rounded-xl bg-danger/15 p-4 text-sm text-danger">
           {error}
         </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-2 rounded-xl bg-gray-100 p-1">
+        <div className="flex gap-2 rounded-xl bg-surface-2 p-1">
           <button
             onClick={() => setActiveTab("items")}
             className={`rounded-lg px-4 py-2 text-sm font-medium ${
-              activeTab === "items" ? "bg-white shadow" : "text-gray-500"
+              activeTab === "items" ? "bg-surface shadow" : "text-ink-muted"
             }`}
           >
             Menu Items ({items.length})
@@ -264,7 +264,7 @@ export default function MenuManager() {
           <button
             onClick={() => setActiveTab("categories")}
             className={`rounded-lg px-4 py-2 text-sm font-medium ${
-              activeTab === "categories" ? "bg-white shadow" : "text-gray-500"
+              activeTab === "categories" ? "bg-surface shadow" : "text-ink-muted"
             }`}
           >
             Categories ({categories.length})
@@ -275,7 +275,7 @@ export default function MenuManager() {
           onClick={
             activeTab === "items" ? openNewItem : openNewCategory
           }
-          className="flex items-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-600"
+          className="flex items-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand"
         >
           <Plus size={18} />
           {activeTab === "items" ? "Add Menu Item" : "Add Category"}
@@ -283,13 +283,13 @@ export default function MenuManager() {
       </div>
 
       {loading ? (
-        <div className="rounded-xl bg-white p-10 text-center text-gray-500">
+        <div className="rounded-xl bg-surface p-10 text-center text-ink-muted">
           Loading menu...
         </div>
       ) : activeTab === "items" ? (
-        <div className="overflow-x-auto rounded-2xl border bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-2xl border bg-surface shadow-sm">
           <table className="w-full min-w-[750px] text-left text-sm">
-            <thead className="border-b bg-gray-50 text-gray-500">
+            <thead className="border-b bg-surface-2 text-ink-muted">
               <tr>
                 <th className="px-5 py-4">Food Item</th>
                 <th className="px-5 py-4">Category</th>
@@ -302,7 +302,7 @@ export default function MenuManager() {
 
             <tbody className="divide-y">
               {items.map((item) => (
-                <tr key={item.id} className="hover:bg-gray-50">
+                <tr key={item.id} className="hover:bg-surface-2">
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
                       {item.image ? (
@@ -316,11 +316,11 @@ export default function MenuManager() {
                           className="h-12 w-12 rounded-lg object-cover"
                         />
                       ) : (
-                        <div className="h-12 w-12 rounded-lg bg-gray-100" />
+                        <div className="h-12 w-12 rounded-lg bg-surface-2" />
                       )}
                       <div>
                         <p className="font-semibold">{item.name}</p>
-                        <p className="max-w-48 truncate text-xs text-gray-500">
+                        <p className="max-w-48 truncate text-xs text-ink-muted">
                           {item.description}
                         </p>
                       </div>
@@ -331,7 +331,7 @@ export default function MenuManager() {
                     Rs. {Number(item.price).toLocaleString()}
                   </td>
                   <td className="px-5 py-4">
-                    <span className={item.is_available ? "text-green-600" : "text-red-600"}>
+                    <span className={item.is_available ? "text-ok" : "text-danger"}>
                       {item.is_available ? "Available" : "Unavailable"}
                     </span>
                   </td>
@@ -342,14 +342,14 @@ export default function MenuManager() {
                     <div className="flex gap-3">
                       <button
                         onClick={() => openEditItem(item)}
-                        className="text-blue-600 hover:text-blue-800"
+                        className="text-info hover:text-info"
                         aria-label="Edit item"
                       >
                         <Pencil size={17} />
                       </button>
                       <button
                         onClick={() => deleteItem(item.id)}
-                        className="text-red-600 hover:text-red-800"
+                        className="text-danger hover:text-danger"
                         aria-label="Delete item"
                       >
                         <Trash2 size={17} />
@@ -361,7 +361,7 @@ export default function MenuManager() {
 
               {items.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="p-10 text-center text-gray-500">
+                  <td colSpan={6} className="p-10 text-center text-ink-muted">
                     No menu items found.
                   </td>
                 </tr>
@@ -370,9 +370,9 @@ export default function MenuManager() {
           </table>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border bg-white shadow-sm">
+        <div className="overflow-x-auto rounded-2xl border bg-surface shadow-sm">
           <table className="w-full min-w-[650px] text-left text-sm">
-            <thead className="border-b bg-gray-50 text-gray-500">
+            <thead className="border-b bg-surface-2 text-ink-muted">
               <tr>
                 <th className="px-5 py-4">Category</th>
                 <th className="px-5 py-4">Description</th>
@@ -384,7 +384,7 @@ export default function MenuManager() {
 
             <tbody className="divide-y">
               {categories.map((category) => (
-                <tr key={category.id} className="hover:bg-gray-50">
+                <tr key={category.id} className="hover:bg-surface-2">
                   <td className="px-5 py-4 font-semibold">{category.name}</td>
                   <td className="px-5 py-4">{category.description || "—"}</td>
                   <td className="px-5 py-4">{category.sort_order}</td>
@@ -395,14 +395,14 @@ export default function MenuManager() {
                     <div className="flex gap-3">
                       <button
                         onClick={() => openEditCategory(category)}
-                        className="text-blue-600"
+                        className="text-info"
                         aria-label="Edit category"
                       >
                         <Pencil size={17} />
                       </button>
                       <button
                         onClick={() => deleteCategory(category.id)}
-                        className="text-red-600"
+                        className="text-danger"
                         aria-label="Delete category"
                       >
                         <Trash2 size={17} />
@@ -414,7 +414,7 @@ export default function MenuManager() {
 
               {categories.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="p-10 text-center text-gray-500">
+                  <td colSpan={5} className="p-10 text-center text-ink-muted">
                     No categories found.
                   </td>
                 </tr>
@@ -428,7 +428,7 @@ export default function MenuManager() {
         <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/40 p-4">
           <form
             onSubmit={saveItem}
-            className="my-6 w-full max-w-xl space-y-4 rounded-2xl bg-white p-6 shadow-xl"
+            className="my-6 w-full max-w-xl space-y-4 rounded-2xl bg-surface p-6 shadow-xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold">
@@ -487,7 +487,7 @@ export default function MenuManager() {
                 className="w-full rounded-lg border p-3"
                 onChange={(e) => setImage(e.target.files?.[0] || null)}
               />
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs text-ink-muted">
                 Leave empty when editing to keep the existing image.
               </p>
             </div>
@@ -512,7 +512,7 @@ export default function MenuManager() {
 
             <button
               disabled={saving}
-              className="w-full rounded-xl bg-orange-500 p-3 font-semibold text-white disabled:opacity-50"
+              className="w-full rounded-xl bg-brand p-3 font-semibold text-white disabled:opacity-50"
             >
               {saving ? "Saving..." : editingItem ? "Update Item" : "Create Item"}
             </button>
@@ -524,7 +524,7 @@ export default function MenuManager() {
         <div className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-black/40 p-4">
           <form
             onSubmit={saveCategory}
-            className="my-6 w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-xl"
+            className="my-6 w-full max-w-lg space-y-4 rounded-2xl bg-surface p-6 shadow-xl"
           >
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold">
@@ -570,7 +570,7 @@ export default function MenuManager() {
 
             <button
               disabled={saving}
-              className="w-full rounded-xl bg-orange-500 p-3 font-semibold text-white disabled:opacity-50"
+              className="w-full rounded-xl bg-brand p-3 font-semibold text-white disabled:opacity-50"
             >
               {saving ? "Saving..." : editingCategory ? "Update Category" : "Create Category"}
             </button>

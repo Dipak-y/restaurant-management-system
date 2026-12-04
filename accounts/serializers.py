@@ -1,9 +1,14 @@
 
+from datetime import timedelta
 from django.contrib.auth.models import User
 from django.db import transaction
+from django.utils import timezone
 from rest_framework import serializers
+from rest_framework.exceptions import AuthenticationFailed
+from django.contrib.auth.password_validation import validate_password as validate_user_password
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from .models import StaffProfile, StaffDocument
+from .models import StaffProfile, StaffDocument, StaffAttendance, SecurityActivity, StaffWorkSession
+from restaurant.models import OperatingHours
 
 class StaffDocumentSerializer(serializers.ModelSerializer):
 
@@ -44,6 +49,10 @@ class StaffRegistrationSerializer(serializers.ModelSerializer):
             )
         return value
 
+    def validate_password(self, value):
+        validate_user_password(value)
+        return value
+
     @transaction.atomic
     def create(self, validated_data):
 
@@ -74,6 +83,7 @@ class StaffProfileSerializer(serializers.ModelSerializer):
             "phone",
             "profile_image",
             "is_active",
+            "must_change_password",
             "created_at",
             "documents",
         ]
@@ -82,12 +92,26 @@ class StaffProfileSerializer(serializers.ModelSerializer):
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 
     def validate(self, attrs):
-
-        data = super().validate(attrs)
+        username = attrs.get("username", "")
+        request = self.context.get("request")
+        ip_address = request.META.get("REMOTE_ADDR") if request else None
+        recent_failures = SecurityActivity.objects.filter(
+            username=username, action="LOGIN_FAILED",
+            ip_address=ip_address,
+            created_at__gte=timezone.now() - timedelta(minutes=15),
+        ).count()
+        if recent_failures >= 5:
+            raise AuthenticationFailed("Too many failed attempts. Try again in 15 minutes.")
+        try:
+            data = super().validate(attrs)
+        except Exception:
+            SecurityActivity.objects.create(username=username, action="LOGIN_FAILED", ip_address=ip_address)
+            raise
         user = self.user
 
         if user.is_superuser:
             data["role"] = "ADMIN"
+            data["must_change_password"] = False
         else:
             profile = StaffProfile.objects.filter(
                 user=user,
@@ -95,5 +119,22 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
             ).first()
 
             data["role"] = profile.role if profile else None
+            data["must_change_password"] = bool(profile and profile.must_change_password)
+
+        if user.is_active and data["role"]:
+            today = timezone.localdate()
+            start_status = "PRESENT"
+            if not user.is_superuser:
+                opening = OperatingHours.objects.filter(day=today.weekday(), is_closed=False).values_list("opening_time", flat=True).first()
+                if opening and timezone.localtime().time().replace(tzinfo=None) > opening:
+                    start_status = "LATE"
+            attendance, _ = StaffAttendance.objects.get_or_create(
+                user=user, date=today,
+                defaults={"clock_in": timezone.now(), "status": start_status, "staff_name": user.get_full_name() or user.username, "staff_role": data["role"]},
+            )
+            from rest_framework_simplejwt.tokens import RefreshToken
+            refresh_jti = RefreshToken(data["refresh"])["jti"]
+            StaffWorkSession.objects.get_or_create(user=user, attendance=attendance, refresh_jti=refresh_jti)
+            SecurityActivity.objects.create(user=user, username=user.username, action="LOGIN", ip_address=ip_address)
 
         return data

@@ -145,24 +145,24 @@ export default function StaffOrders() {
   ).length;
 
   return (
-    <div className="min-h-screen bg-gray-100 p-6">
+    <div className="min-h-screen p-6">
       <div className="mx-auto max-w-6xl">
 
         {/* Header */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold text-gray-800">
+            <h1 className="text-2xl font-bold text-ink">
               Orders Dashboard
             </h1>
 
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-ink-muted">
               Manage and verify customer orders
             </p>
           </div>
 
           <button
             onClick={fetchOrders}
-            className="flex items-center gap-2 rounded-lg bg-gray-900 px-4 py-2 text-white hover:bg-gray-700"
+            className="flex items-center gap-2 rounded-lg bg-surface-3 px-4 py-2 text-white hover:bg-brand-hover"
           >
             <RefreshCw size={16} />
             Refresh
@@ -172,32 +172,32 @@ export default function StaffOrders() {
         {/* Dashboard Statistics */}
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
 
-          <div className="rounded-xl bg-white p-5 shadow-sm">
-            <p className="text-sm text-gray-500">
+          <div className="rounded-xl bg-surface p-5 shadow-sm">
+            <p className="text-sm text-ink-muted">
               Total Orders
             </p>
 
-            <h2 className="mt-2 text-3xl font-bold text-gray-800">
+            <h2 className="mt-2 text-3xl font-bold text-ink">
               {orders.length}
             </h2>
           </div>
 
-          <div className="rounded-xl bg-white p-5 shadow-sm">
-            <p className="text-sm text-gray-500">
+          <div className="rounded-xl bg-surface p-5 shadow-sm">
+            <p className="text-sm text-ink-muted">
               Pending Verification
             </p>
 
-            <h2 className="mt-2 text-3xl font-bold text-orange-600">
+            <h2 className="mt-2 text-3xl font-bold text-aqua">
               {pendingOrders}
             </h2>
           </div>
 
-          <div className="rounded-xl bg-white p-5 shadow-sm">
-            <p className="text-sm text-gray-500">
+          <div className="rounded-xl bg-surface p-5 shadow-sm">
+            <p className="text-sm text-ink-muted">
               Verified Orders
             </p>
 
-            <h2 className="mt-2 text-3xl font-bold text-green-600">
+            <h2 className="mt-2 text-3xl font-bold text-ok">
               {verifiedOrders}
             </h2>
           </div>
@@ -206,33 +206,33 @@ export default function StaffOrders() {
 
         {/* Success Message */}
         {success && (
-          <div className="mb-4 rounded-lg bg-green-50 p-4 text-green-700">
+          <div className="mb-4 rounded-lg bg-ok/15 p-4 text-ok">
             {success}
           </div>
         )}
 
         {/* Error Message */}
         {error && (
-          <div className="mb-4 rounded-lg bg-red-50 p-4 text-red-700">
+          <div className="mb-4 rounded-lg bg-danger/15 p-4 text-danger">
             {error}
           </div>
         )}
 
         {/* Loading */}
         {loading ? (
-          <p className="py-10 text-center text-gray-500">
+          <p className="py-10 text-center text-ink-muted">
             Loading orders...
           </p>
 
         ) : orders.length === 0 ? (
 
-          <div className="rounded-xl bg-white p-10 text-center shadow-sm">
+          <div className="rounded-xl bg-surface p-10 text-center shadow-sm">
             <ShoppingBag
-              className="mx-auto mb-3 text-gray-400"
+              className="mx-auto mb-3 text-ink-faint"
               size={36}
             />
 
-            <p className="text-gray-600">
+            <p className="text-ink-muted">
               No orders found.
             </p>
           </div>
@@ -243,16 +243,16 @@ export default function StaffOrders() {
 
             {orders.map(order => (
 
-              <div key={order.id} className="rounded-xl bg-white p-5 shadow-sm">
+              <div key={order.id} className="rounded-xl bg-surface p-5 shadow-sm">
                 {/* Order Header */}
                 <div className="flex flex-wrap justify-between gap-3 border-b pb-4">
 
                   <div>
-                    <h2 className="font-bold text-gray-800">
+                    <h2 className="font-bold text-ink">
                       Order #{order.order_number.slice(0, 8)}
                     </h2>
 
-                    <p className="text-sm text-gray-500">
+                    <p className="text-sm text-ink-muted">
                       Table {order.table_number}
                     </p>
                   </div>
@@ -262,16 +262,16 @@ export default function StaffOrders() {
                     <span
                       className={`h-fit rounded-full px-3 py-1 text-sm font-medium ${
                         order.status === "PENDING"
-                          ? "bg-orange-100 text-orange-700"
+                          ? "bg-brand/20 text-aqua"
                           : order.status === "VERIFIED"
-                          ? "bg-blue-100 text-blue-700"
+                          ? "bg-info/15 text-info"
                           : order.status === "PREPARING"
-                          ? "bg-yellow-100 text-yellow-700"
+                          ? "bg-warn/15 text-warn"
                           : order.status === "READY"
-                          ? "bg-green-100 text-green-700"
+                          ? "bg-ok/15 text-ok"
                           : order.status === "COMPLETED" || order.status === "SERVED"
-                          ? "bg-emerald-100 text-emerald-700"
-                          : "bg-gray-100 text-gray-700"
+                          ? "bg-ok/15 text-ok"
+                          : "bg-surface-2 text-ink"
                       }`}
                     >
                       {order.status}
@@ -283,7 +283,7 @@ export default function StaffOrders() {
                             type="button"
                             onClick={() => verifyOrder(order.id)}
                             disabled={verifyingId !== null}
-                            className="flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="flex items-center gap-2 rounded-lg bg-ok-solid px-4 py-2 text-sm font-semibold text-white hover:bg-ok-solid/85 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             <CheckCircle size={16} />
 
@@ -298,7 +298,7 @@ export default function StaffOrders() {
                         type="button"
                         onClick={() => serveOrder(order.id)}
                         disabled={servingId !== null || verifyingId !== null}
-                        className="flex items-center gap-2 rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <CheckCircle size={16} />
                         {servingId === order.id ? "Updating…" : "Mark as Served"}
@@ -331,7 +331,7 @@ export default function StaffOrders() {
                 {/* Ordered Items */}
                 <div className="border-t pt-3">
 
-                  <h3 className="mb-3 font-semibold text-gray-700">
+                  <h3 className="mb-3 font-semibold text-ink">
                     Ordered Items
                   </h3>
 
@@ -350,7 +350,7 @@ export default function StaffOrders() {
                           </p>
 
                           {item.special_instructions && (
-                            <p className="text-gray-500">
+                            <p className="text-ink-muted">
                               Note: {item.special_instructions}
                             </p>
                           )}
@@ -369,7 +369,7 @@ export default function StaffOrders() {
 
                 {/* Order Notes */}
                 {order.notes && (
-                  <p className="mt-4 border-t pt-3 text-sm text-gray-600">
+                  <p className="mt-4 border-t pt-3 text-sm text-ink-muted">
                     <strong>Order notes:</strong> {order.notes}
                   </p>
                 )}

@@ -34,13 +34,13 @@ const formatPrice = (amount: number) =>
   })}`;
 
 const statusStyles: Record<string, string> = {
-  PENDING: "bg-orange-100 text-orange-700",
-  VERIFIED: "bg-blue-100 text-blue-700",
-  PREPARING: "bg-purple-100 text-purple-700",
-  READY: "bg-green-100 text-green-700",
-  SERVED: "bg-teal-100 text-teal-700",
-  COMPLETED: "bg-emerald-100 text-emerald-700",
-  CANCELLED: "bg-red-100 text-red-700",
+  PENDING: "bg-brand/20 text-aqua",
+  VERIFIED: "bg-info/15 text-info",
+  PREPARING: "bg-violet/15 text-violet",
+  READY: "bg-ok/15 text-ok",
+  SERVED: "bg-info/15 text-info",
+  COMPLETED: "bg-ok/15 text-ok",
+  CANCELLED: "bg-danger/15 text-danger",
 };
 
 export default function OrdersManager() {
@@ -117,7 +117,7 @@ export default function OrdersManager() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h1 className="text-2xl font-bold">Orders Management</h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-ink-muted">
             View and monitor all restaurant orders.
           </p>
         </div>
@@ -125,7 +125,7 @@ export default function OrdersManager() {
         <button
           onClick={fetchOrders}
           disabled={loading}
-          className="flex items-center justify-center gap-2 rounded-xl border bg-white px-4 py-2.5 text-sm font-medium hover:bg-gray-50 disabled:opacity-60"
+          className="flex items-center justify-center gap-2 rounded-xl border bg-surface px-4 py-2.5 text-sm font-medium hover:bg-surface-2 disabled:opacity-60"
         >
           <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
           Refresh Orders
@@ -135,24 +135,24 @@ export default function OrdersManager() {
       {/* Statistics */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          { label: "Total Orders", value: totalOrders, color: "text-blue-600" },
-          { label: "Pending", value: pendingOrders, color: "text-orange-600" },
+          { label: "Total Orders", value: totalOrders, color: "text-info" },
+          { label: "Pending", value: pendingOrders, color: "text-aqua" },
           {
             label: "Preparing",
             value: preparingOrders,
-            color: "text-purple-600",
+            color: "text-violet",
           },
           {
             label: "Completed",
             value: completedOrders,
-            color: "text-green-600",
+            color: "text-ok",
           },
         ].map((stat) => (
           <div
             key={stat.label}
-            className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm"
+            className="rounded-2xl border border-line bg-surface p-5 shadow-sm"
           >
-            <p className="text-sm text-gray-500">{stat.label}</p>
+            <p className="text-sm text-ink-muted">{stat.label}</p>
             <h2 className={`mt-3 text-3xl font-bold ${stat.color}`}>
               {stat.value}
             </h2>
@@ -161,24 +161,24 @@ export default function OrdersManager() {
       </div>
 
       {/* Search and Filter */}
-      <div className="flex flex-col gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:flex-row">
+      <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:flex-row">
         <div className="relative flex-1">
           <Search
             size={18}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint"
           />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search order, customer, phone or table..."
-            className="w-full rounded-xl border py-3 pl-10 pr-4 text-sm outline-none focus:border-orange-400"
+            className="w-full rounded-xl border py-3 pl-10 pr-4 text-sm outline-none focus:border-aqua"
           />
         </div>
 
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-xl border bg-white px-4 py-3 text-sm outline-none focus:border-orange-400"
+          className="rounded-xl border bg-surface px-4 py-3 text-sm outline-none focus:border-aqua"
         >
           <option value="ALL">All Statuses</option>
           <option value="PENDING">Pending</option>
@@ -193,36 +193,36 @@ export default function OrdersManager() {
 
       {/* Error */}
       {error && (
-        <div className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
+        <div className="rounded-xl bg-danger/15 p-4 text-sm text-danger">
           {error}
         </div>
       )}
 
       {/* Orders Table */}
-      <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
         <div className="border-b p-5">
           <h3 className="font-bold">All Orders</h3>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-ink-muted">
             {filteredOrders.length} order(s) found
           </p>
         </div>
 
         {loading ? (
-          <div className="p-12 text-center text-gray-500">
+          <div className="p-12 text-center text-ink-muted">
             Loading orders...
           </div>
         ) : filteredOrders.length === 0 ? (
           <div className="p-12 text-center">
-            <ShoppingBag className="mx-auto mb-3 text-gray-300" size={38} />
-            <p className="font-semibold text-gray-600">No orders found</p>
-            <p className="mt-1 text-sm text-gray-400">
+            <ShoppingBag className="mx-auto mb-3 text-ink-faint" size={38} />
+            <p className="font-semibold text-ink-muted">No orders found</p>
+            <p className="mt-1 text-sm text-ink-faint">
               Try changing your search or filter.
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[850px] text-left text-sm">
-              <thead className="bg-gray-50 text-gray-500">
+              <thead className="bg-surface-2 text-ink-muted">
                 <tr>
                   <th className="px-5 py-4 font-medium">Order</th>
                   <th className="px-5 py-4 font-medium">Customer</th>
@@ -235,9 +235,9 @@ export default function OrdersManager() {
                 </tr>
               </thead>
 
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-line">
                 {filteredOrders.map((order) => (
-                  <tr key={order.id} className="hover:bg-gray-50">
+                  <tr key={order.id} className="hover:bg-surface-2">
                     <td className="px-5 py-4 font-semibold">
                       #{order.order_number.slice(0, 8)}
                     </td>
@@ -246,7 +246,7 @@ export default function OrdersManager() {
                       <p className="font-medium">
                         {order.customer_name || "Guest"}
                       </p>
-                      <p className="text-xs text-gray-400">
+                      <p className="text-xs text-ink-faint">
                         {order.customer_phone}
                       </p>
                     </td>
@@ -271,21 +271,21 @@ export default function OrdersManager() {
                       <span
                         className={`rounded-full px-3 py-1 text-xs font-semibold ${
                           statusStyles[order.status] ||
-                          "bg-gray-100 text-gray-600"
+                          "bg-surface-2 text-ink-muted"
                         }`}
                       >
                         {order.status}
                       </span>
                     </td>
 
-                    <td className="px-5 py-4 text-gray-500">
+                    <td className="px-5 py-4 text-ink-muted">
                       {new Date(order.created_at).toLocaleString()}
                     </td>
 
                     <td className="px-5 py-4">
                       <button
                         onClick={() => setSelectedOrder(order)}
-                        className="flex items-center gap-1 rounded-lg bg-orange-50 px-3 py-2 text-orange-600 hover:bg-orange-100"
+                        className="flex items-center gap-1 rounded-lg bg-brand/10 px-3 py-2 text-aqua hover:bg-brand/20"
                       >
                         <Eye size={15} />
                         View
@@ -302,18 +302,18 @@ export default function OrdersManager() {
       {/* Order Details Modal */}
       {selectedOrder && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-xl">
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-surface shadow-xl">
             <div className="flex items-center justify-between border-b p-5">
               <div>
                 <h2 className="text-lg font-bold">Order Details</h2>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-ink-muted">
                   #{selectedOrder.order_number}
                 </p>
               </div>
 
               <button
                 onClick={() => setSelectedOrder(null)}
-                className="rounded-lg p-2 hover:bg-gray-100"
+                className="rounded-lg p-2 hover:bg-surface-2"
               >
                 <X size={20} />
               </button>
@@ -322,28 +322,28 @@ export default function OrdersManager() {
             <div className="space-y-4 p-5">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-xs text-gray-400">Customer</p>
+                  <p className="text-xs text-ink-faint">Customer</p>
                   <p className="font-semibold">
                     {selectedOrder.customer_name || "Guest"}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-xs text-gray-400">Phone</p>
+                  <p className="text-xs text-ink-faint">Phone</p>
                   <p className="font-semibold">
                     {selectedOrder.customer_phone || "Not provided"}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-xs text-gray-400">Table</p>
+                  <p className="text-xs text-ink-faint">Table</p>
                   <p className="font-semibold">
                     {selectedOrder.table_number}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-xs text-gray-400">Status</p>
+                  <p className="text-xs text-ink-faint">Status</p>
                   <p className="font-semibold">{selectedOrder.status}</p>
                 </div>
               </div>
@@ -358,12 +358,12 @@ export default function OrdersManager() {
                   >
                     <div>
                       <p className="font-medium">{item.menu_item_name}</p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-ink-muted">
                         {item.quantity} × {formatPrice(Number(item.unit_price))}
                       </p>
 
                       {item.special_instructions && (
-                        <p className="mt-1 text-xs text-gray-500">
+                        <p className="mt-1 text-xs text-ink-muted">
                           Note: {item.special_instructions}
                         </p>
                       )}
@@ -377,20 +377,20 @@ export default function OrdersManager() {
               </div>
 
               {selectedOrder.notes && (
-                <div className="rounded-xl bg-gray-50 p-3">
-                  <p className="text-xs text-gray-400">Order Notes</p>
+                <div className="rounded-xl bg-surface-2 p-3">
+                  <p className="text-xs text-ink-faint">Order Notes</p>
                   <p className="mt-1 text-sm">{selectedOrder.notes}</p>
                 </div>
               )}
 
               <div className="flex justify-between border-t pt-4 text-lg font-bold">
                 <span>Total Amount</span>
-                <span className="text-orange-600">
+                <span className="text-aqua">
                   {formatPrice(getOrderTotal(selectedOrder))}
                 </span>
               </div>
 
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-ink-faint">
                 Ordered: {new Date(selectedOrder.created_at).toLocaleString()}
               </p>
             </div>

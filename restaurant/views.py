@@ -2,7 +2,7 @@
 from rest_framework import generics
 from rest_framework.permissions import AllowAny
 
-from accounts.permissions import IsAdminOrManager
+from accounts.permissions import IsAdmin
 
 from .models import Restaurant, OperatingHours, RestaurantSettings
 from .serializers import RestaurantSerializer, OperatingHoursSerializer, RestaurantSettingsSerializer
@@ -13,7 +13,7 @@ class AdminUpdatePermissionMixin:
         if self.request.method in ("GET", "HEAD", "OPTIONS"):
             return [AllowAny()]
 
-        return [IsAdminOrManager()]
+        return [IsAdmin()]
 
 
 class RestaurantDetailView(

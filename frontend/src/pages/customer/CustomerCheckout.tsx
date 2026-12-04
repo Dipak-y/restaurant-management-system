@@ -67,11 +67,11 @@ export default function CustomerCheckout() {
   if (items.length === 0) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center px-4">
-        <ShoppingCart size={48} className="mb-4 text-gray-400" />
+        <ShoppingCart size={48} className="mb-4 text-ink-faint" />
         <h2 className="text-xl font-bold">Your cart is empty</h2>
         <button
           onClick={() => navigate(`/table/${qrToken}`)}
-          className="mt-5 rounded-lg bg-black px-5 py-3 text-white"
+          className="mt-5 rounded-lg bg-brand px-5 py-3 text-white"
         >
           Browse Menu
         </button>
@@ -80,8 +80,8 @@ export default function CustomerCheckout() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="border-b bg-white px-4 py-5">
+    <div className="min-h-screen">
+      <header className="border-b bg-surface px-4 py-5">
         <div className="mx-auto flex max-w-3xl items-center gap-3">
           <button onClick={() => navigate(`/table/${qrToken}/cart`)}>
             <ArrowLeft />
@@ -91,7 +91,7 @@ export default function CustomerCheckout() {
       </header>
 
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-        <section className="rounded-xl bg-white p-5 shadow-sm">
+        <section className="rounded-xl bg-surface p-5 shadow-sm">
           <h2 className="mb-4 text-lg font-semibold">Customer Details</h2>
 
           <label className="mb-2 block text-sm font-medium">
@@ -101,7 +101,7 @@ export default function CustomerCheckout() {
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
             placeholder="Enter your name"
-            className="mb-4 w-full rounded-lg border p-3 outline-none focus:border-black"
+            className="mb-4 w-full rounded-lg border p-3 outline-none focus:border-aqua"
           />
 
           <label className="mb-2 block text-sm font-medium">
@@ -112,11 +112,11 @@ export default function CustomerCheckout() {
             value={customerPhone}
             onChange={(e) => setCustomerPhone(e.target.value)}
             placeholder="Enter your phone number"
-            className="w-full rounded-lg border p-3 outline-none focus:border-black"
+            className="w-full rounded-lg border p-3 outline-none focus:border-aqua"
           />
         </section>
 
-        <section className="rounded-xl bg-white p-5 shadow-sm">
+        <section className="rounded-xl bg-surface p-5 shadow-sm">
           <h2 className="mb-4 text-lg font-semibold">Order Summary</h2>
 
           {items.map((item) => (
@@ -126,7 +126,7 @@ export default function CustomerCheckout() {
             >
               <div>
                 <p className="font-medium">{item.name}</p>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-ink-muted">
                   Rs. {item.price.toFixed(2)} × {item.quantity}
                 </p>
               </div>
@@ -137,7 +137,7 @@ export default function CustomerCheckout() {
           ))}
 
           <div className="mt-4 flex justify-between border-t pt-4">
-            <span className="text-gray-600">
+            <span className="text-ink-muted">
               Total ({totalItems} items)
             </span>
             <span className="text-xl font-bold">
@@ -146,19 +146,19 @@ export default function CustomerCheckout() {
           </div>
         </section>
 
-        <section className="rounded-xl bg-white p-5 shadow-sm">
+        <section className="rounded-xl bg-surface p-5 shadow-sm">
           <h2 className="mb-3 text-lg font-semibold">Order Notes</h2>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="Any additional requests?"
             rows={3}
-            className="w-full rounded-lg border p-3 outline-none focus:border-black"
+            className="w-full rounded-lg border p-3 outline-none focus:border-aqua"
           />
         </section>
 
         {error && (
-          <p className="rounded-lg bg-red-50 p-3 text-sm text-red-600">
+          <p className="rounded-lg bg-danger/15 p-3 text-sm text-danger">
             {error}
           </p>
         )}
@@ -166,7 +166,7 @@ export default function CustomerCheckout() {
         <button
           onClick={handlePlaceOrder}
           disabled={submitting}
-          className="w-full rounded-xl bg-black py-4 font-semibold text-white hover:bg-gray-800 disabled:opacity-50"
+          className="w-full rounded-xl bg-brand py-4 font-semibold text-white hover:bg-brand-hover disabled:opacity-50"
         >
           {submitting ? "Placing Order..." : "Place Order"}
         </button>
