@@ -1,6 +1,14 @@
-
-import { useEffect, useState } from "react";
-import { Save, RefreshCw, ShieldCheck } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  Save,
+  RefreshCw,
+  ShieldCheck,
+  ChevronDown,
+  Store,
+  SlidersHorizontal,
+  Bell,
+  Clock,
+} from "lucide-react";
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 
@@ -41,6 +49,13 @@ interface OperatingHour {
   is_closed: boolean;
 }
 
+type SectionId =
+  | "restaurant"
+  | "business"
+  | "notifications"
+  | "security"
+  | "hours";
+
 const initialRestaurant: Restaurant = {
   name: "",
   description: "",
@@ -65,13 +80,72 @@ const initialSettings: BusinessSettings = {
   reservation_notifications: true,
 };
 
+/* ---------- Collapsible section (defined OUTSIDE main component so inputs keep focus) ---------- */
+interface AccordionSectionProps {
+  id: SectionId;
+  title: string;
+  subtitle: string;
+  icon: ReactNode;
+  open: boolean;
+  onToggle: (id: SectionId) => void;
+  children: ReactNode;
+}
+
+function AccordionSection({
+  id,
+  title,
+  subtitle,
+  icon,
+  open,
+  onToggle,
+  children,
+}: AccordionSectionProps) {
+  return (
+    <section className="bg-surface border border-line rounded-xl overflow-hidden">
+      <button
+        type="button"
+        onClick={() => onToggle(id)}
+        aria-expanded={open}
+        aria-controls={`settings-panel-${id}`}
+        id={`settings-header-${id}`}
+        className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-ink-muted">
+          {icon}
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-base font-semibold text-ink">
+            {title}
+          </span>
+          <span className="block text-sm text-ink-muted truncate">
+            {subtitle}
+          </span>
+        </span>
+        <ChevronDown
+          size={20}
+          className={`shrink-0 text-ink-muted transition-transform duration-200 ${
+            open ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div
+          id={`settings-panel-${id}`}
+          role="region"
+          aria-labelledby={`settings-header-${id}`}
+          className="border-t border-line p-6 space-y-4"
+        >
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function SettingsManager() {
-  const [restaurant, setRestaurant] =
-    useState<Restaurant>(initialRestaurant);
-
-  const [settings, setSettings] =
-    useState<BusinessSettings>(initialSettings);
-
+  const [restaurant, setRestaurant] = useState<Restaurant>(initialRestaurant);
+  const [settings, setSettings] = useState<BusinessSettings>(initialSettings);
   const [hours, setHours] = useState<OperatingHour[]>([]);
   const [loading, setLoading] = useState(true);
   const [savingRestaurant, setSavingRestaurant] = useState(false);
@@ -84,43 +158,50 @@ export default function SettingsManager() {
   const [newPassword, setNewPassword] = useState("");
   const [securityMessage, setSecurityMessage] = useState("");
   const [securityError, setSecurityError] = useState("");
-  const [activities, setActivities] = useState<{ username: string; action: string; created_at: string }[]>([]);
-  const [activeSessions, setActiveSessions] = useState<{ username: string; role: string; login_at: string }[]>([]);
+  const [activities, setActivities] = useState<
+    { username: string; action: string; created_at: string }[]
+  >([]);
+  const [activeSessions, setActiveSessions] = useState<
+    { username: string; role: string; login_at: string }[]
+  >([]);
   const { logout } = useAuth();
+
+  // null = everything collapsed (default view = header list only)
+  const [openSection, setOpenSection] = useState<SectionId | null>(null);
+
+  const toggleSection = (id: SectionId) =>
+    setOpenSection((current) => (current === id ? null : id));
 
   const fetchSettings = async () => {
     try {
       setLoading(true);
       setError("");
 
-      const [restaurantRes, settingsRes, hoursRes] =
-        await Promise.all([
-          api.get(`restaurant/${RESTAURANT_ID}/`),
-          api.get(`restaurant/settings/${SETTINGS_ID}/`),
-          api.get("restaurant/hours/"),
-        ]);
+      const [restaurantRes, settingsRes, hoursRes] = await Promise.all([
+        api.get(`restaurant/${RESTAURANT_ID}/`),
+        api.get(`restaurant/settings/${SETTINGS_ID}/`),
+        api.get("restaurant/hours/"),
+      ]);
 
-      setRestaurant({
-        ...initialRestaurant,
-        ...restaurantRes.data,
-      });
-
-      setSettings({
-        ...initialSettings,
-        ...settingsRes.data,
-      });
-
+      setRestaurant({ ...initialRestaurant, ...restaurantRes.data });
+      setSettings({ ...initialSettings, ...settingsRes.data });
       setHours(
         Array.isArray(hoursRes.data)
           ? hoursRes.data
           : hoursRes.data.results || []
       );
+
       try {
         const activityRes = await api.get("accounts/security/activity/");
         setActivities(Array.isArray(activityRes.data) ? activityRes.data : []);
         const sessionsRes = await api.get("accounts/security/sessions/");
-        setActiveSessions(Array.isArray(sessionsRes.data) ? sessionsRes.data : []);
-      } catch { setActivities([]); }
+        setActiveSessions(
+          Array.isArray(sessionsRes.data) ? sessionsRes.data : []
+        );
+      } catch {
+        setActivities([]);
+        setActiveSessions([]);
+      }
     } catch (err) {
       console.error(err);
       setError("Unable to load restaurant settings.");
@@ -141,11 +222,17 @@ export default function SettingsManager() {
 
       if (logoFile) {
         const data = new FormData();
-        Object.entries(restaurant).forEach(([key, value]) => data.append(key, String(value ?? "")));
+        Object.entries(restaurant).forEach(([key, value]) =>
+          data.append(key, String(value ?? ""))
+        );
         data.append("logo", logoFile);
-        await api.patch(`restaurant/${RESTAURANT_ID}/`, data, { headers: { "Content-Type": "multipart/form-data" } });
+        await api.patch(`restaurant/${RESTAURANT_ID}/`, data, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
         setLogoFile(null);
-      } else await api.patch(`restaurant/${RESTAURANT_ID}/`, restaurant);
+      } else {
+        await api.patch(`restaurant/${RESTAURANT_ID}/`, restaurant);
+      }
 
       setMessage("Restaurant information updated successfully.");
     } catch (err) {
@@ -162,10 +249,7 @@ export default function SettingsManager() {
       setMessage("");
       setError("");
 
-      await api.patch(
-        `restaurant/settings/${SETTINGS_ID}/`,
-        settings
-      );
+      await api.patch(`restaurant/settings/${SETTINGS_ID}/`, settings);
 
       setMessage("Business settings updated successfully.");
     } catch (err) {
@@ -210,17 +294,33 @@ export default function SettingsManager() {
   };
 
   const changePassword = async () => {
-    setSecurityError(""); setSecurityMessage("");
+    setSecurityError("");
+    setSecurityMessage("");
     try {
-      const response = await api.post("accounts/password/change/", { current_password: currentPassword, new_password: newPassword });
-      setSecurityMessage(response.data.detail); setCurrentPassword(""); setNewPassword("");
-    } catch (err: any) { setSecurityError(err.response?.data?.detail || err.response?.data?.new_password?.join(" ") || "Unable to change password."); }
+      const response = await api.post("accounts/password/change/", {
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+      setSecurityMessage(response.data.detail);
+      setCurrentPassword("");
+      setNewPassword("");
+    } catch (err: any) {
+      setSecurityError(
+        err.response?.data?.detail ||
+          err.response?.data?.new_password?.join(" ") ||
+          "Unable to change password."
+      );
+    }
   };
 
   const logoutAllDevices = async () => {
     if (!window.confirm("Sign out all devices for your account?")) return;
-    try { await api.post("accounts/logout/all/"); await logout(); }
-    catch { setSecurityError("Unable to revoke all sessions."); }
+    try {
+      await api.post("accounts/logout/all/");
+      await logout();
+    } catch {
+      setSecurityError("Unable to revoke all sessions.");
+    }
   };
 
   if (loading) {
@@ -233,20 +333,18 @@ export default function SettingsManager() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 text-ink">
       <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">
-            Restaurant Settings
-          </h2>
-          <p className="text-sm text-gray-500 mt-1">
-            Manage your restaurant information and business configuration.
+          <h2 className="text-2xl font-bold text-ink">Restaurant Settings</h2>
+          <p className="text-sm text-ink-muted mt-1">
+            Select a section to view and change its settings.
           </p>
         </div>
 
         <button
           onClick={fetchSettings}
-          className="flex items-center gap-2 border rounded-lg px-4 py-2 text-sm hover:bg-gray-50"
+          className="flex items-center gap-2 border rounded-lg px-4 py-2 text-sm hover:bg-surface-2"
         >
           <RefreshCw size={16} />
           Refresh
@@ -266,11 +364,14 @@ export default function SettingsManager() {
       )}
 
       {/* Restaurant Information */}
-      <section className="bg-white border rounded-xl p-6 space-y-4">
-        <h3 className="text-lg font-semibold">
-          Restaurant Information
-        </h3>
-
+      <AccordionSection
+        id="restaurant"
+        title="Restaurant Information"
+        subtitle="Name, contact details, address, logo"
+        icon={<Store size={20} />}
+        open={openSection === "restaurant"}
+        onToggle={toggleSection}
+      >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm mb-2">Restaurant Name</label>
@@ -332,19 +433,32 @@ export default function SettingsManager() {
 
           <div className="md:col-span-2">
             <label className="block text-sm mb-2">Restaurant logo</label>
-            {restaurant.logo && <img src={restaurant.logo.startsWith("http") ? restaurant.logo : `http://127.0.0.1:8000${restaurant.logo}`} alt="Current restaurant logo" className="mb-2 h-16 w-16 rounded-lg object-cover" />}
-            <input type="file" accept="image/*" onChange={e => setLogoFile(e.target.files?.[0] || null)} className="w-full border rounded-lg px-3 py-2" />
+            {restaurant.logo && (
+              <img
+                src={
+                  restaurant.logo.startsWith("http")
+                    ? restaurant.logo
+                    : `http://127.0.0.1:8000${restaurant.logo}`
+                }
+                alt="Current restaurant logo"
+                className="mb-2 h-16 w-16 rounded-lg object-cover"
+              />
+            )}
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
+              className="w-full border rounded-lg px-3 py-2"
+            />
           </div>
+
           <div className="md:col-span-2">
             <label className="block text-sm mb-2">Description</label>
             <textarea
               rows={3}
               value={restaurant.description}
               onChange={(e) =>
-                setRestaurant({
-                  ...restaurant,
-                  description: e.target.value,
-                })
+                setRestaurant({ ...restaurant, description: e.target.value })
               }
               className="w-full border rounded-lg px-3 py-2"
             />
@@ -356,10 +470,7 @@ export default function SettingsManager() {
             type="checkbox"
             checked={restaurant.is_active}
             onChange={(e) =>
-              setRestaurant({
-                ...restaurant,
-                is_active: e.target.checked,
-              })
+              setRestaurant({ ...restaurant, is_active: e.target.checked })
             }
           />
           Restaurant is active
@@ -373,14 +484,17 @@ export default function SettingsManager() {
           <Save size={16} />
           {savingRestaurant ? "Saving..." : "Save Restaurant Information"}
         </button>
-      </section>
+      </AccordionSection>
 
-      {/* Business Settings */}
-      <section className="bg-white border rounded-xl p-6 space-y-4">
-        <h3 className="text-lg font-semibold">
-          Business Configuration
-        </h3>
-
+      {/* Business Configuration */}
+      <AccordionSection
+        id="business"
+        title="Business Configuration"
+        subtitle="Currency, tax, service charge, ordering options"
+        icon={<SlidersHorizontal size={20} />}
+        open={openSection === "business"}
+        onToggle={toggleSection}
+      >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm mb-2">Currency</label>
@@ -408,9 +522,7 @@ export default function SettingsManager() {
           </div>
 
           <div>
-            <label className="block text-sm mb-2">
-              Service Charge (%)
-            </label>
+            <label className="block text-sm mb-2">Service Charge (%)</label>
             <input
               type="number"
               min="0"
@@ -427,9 +539,7 @@ export default function SettingsManager() {
           </div>
 
           <div>
-            <label className="block text-sm mb-2">
-              Minimum Order Amount
-            </label>
+            <label className="block text-sm mb-2">Minimum Order Amount</label>
             <input
               type="number"
               min="0"
@@ -459,8 +569,32 @@ export default function SettingsManager() {
           />
           Enable QR ordering
         </label>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.online_ordering_enabled} onChange={e => setSettings({ ...settings, online_ordering_enabled: e.target.checked })} />Enable online ordering</label>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.customer_ordering_available} onChange={e => setSettings({ ...settings, customer_ordering_available: e.target.checked })} />Customer ordering is currently available</label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={settings.online_ordering_enabled}
+            onChange={(e) =>
+              setSettings({
+                ...settings,
+                online_ordering_enabled: e.target.checked,
+              })
+            }
+          />
+          Enable online ordering
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={settings.customer_ordering_available}
+            onChange={(e) =>
+              setSettings({
+                ...settings,
+                customer_ordering_available: e.target.checked,
+              })
+            }
+          />
+          Customer ordering is currently available
+        </label>
 
         <button
           onClick={updateBusinessSettings}
@@ -470,31 +604,177 @@ export default function SettingsManager() {
           <Save size={16} />
           {savingSettings ? "Saving..." : "Save Business Settings"}
         </button>
-      </section>
+      </AccordionSection>
 
-      <section className="bg-white border rounded-xl p-6 space-y-4">
-        <h3 className="text-lg font-semibold">Notification Preferences</h3>
-        {([["new_order_sound", "New order sound"], ["waiter_call_alerts", "Waiter call alerts"], ["kitchen_notifications", "Kitchen notifications"], ["reservation_notifications", "Reservation notifications"]] as const).map(([key, label]) => <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settings[key]} onChange={e => setSettings({ ...settings, [key]: e.target.checked })} />{label}</label>)}
-        <button onClick={updateBusinessSettings} disabled={savingSettings} className="flex items-center gap-2 bg-blue-600 text-white rounded-lg px-5 py-2 disabled:opacity-50"><Save size={16}/>{savingSettings ? "Saving…" : "Save Notification Preferences"}</button>
-      </section>
+      {/* Notification Preferences */}
+      <AccordionSection
+        id="notifications"
+        title="Notification Preferences"
+        subtitle="Order sound, waiter calls, kitchen, reservations"
+        icon={<Bell size={20} />}
+        open={openSection === "notifications"}
+        onToggle={toggleSection}
+      >
+        {(
+          [
+            ["new_order_sound", "New order sound"],
+            ["waiter_call_alerts", "Waiter call alerts"],
+            ["kitchen_notifications", "Kitchen notifications"],
+            ["reservation_notifications", "Reservation notifications"],
+          ] as const
+        ).map(([key, label]) => (
+          <label key={key} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={settings[key]}
+              onChange={(e) =>
+                setSettings({ ...settings, [key]: e.target.checked })
+              }
+            />
+            {label}
+          </label>
+        ))}
+        <button
+          onClick={updateBusinessSettings}
+          disabled={savingSettings}
+          className="flex items-center gap-2 bg-blue-600 text-white rounded-lg px-5 py-2 hover:bg-blue-700 disabled:opacity-50"
+        >
+          <Save size={16} />
+          {savingSettings ? "Saving…" : "Save Notification Preferences"}
+        </button>
+      </AccordionSection>
 
-      <section className="bg-white border rounded-xl p-6 space-y-4">
-        <h3 className="flex items-center gap-2 text-lg font-semibold"><ShieldCheck size={19}/>Privacy &amp; Security</h3>
-        <p className="text-sm text-gray-500">Passwords are write-only. Staff must provide their current password; password strength follows the server’s Django validators.</p>
-        {securityMessage && <p role="status" className="text-sm text-green-700">{securityMessage}</p>}{securityError && <p role="alert" className="text-sm text-red-600">{securityError}</p>}
-        <div className="grid gap-3 md:grid-cols-2"><input type="password" autoComplete="current-password" placeholder="Current password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} className="rounded-lg border px-3 py-2"/><input type="password" autoComplete="new-password" placeholder="New password" value={newPassword} onChange={e => setNewPassword(e.target.value)} className="rounded-lg border px-3 py-2"/></div>
-        <button onClick={() => void changePassword()} disabled={!currentPassword || !newPassword} className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50">Change my password</button>
-        <button onClick={() => void logoutAllDevices()} className="rounded-lg border px-4 py-2 text-sm">Log out all my devices</button>
+      {/* Privacy & Security */}
+      <AccordionSection
+        id="security"
+        title="Privacy & Security"
+        subtitle="Change password, active sessions, security activity"
+        icon={<ShieldCheck size={20} />}
+        open={openSection === "security"}
+        onToggle={toggleSection}
+      >
+        <p className="text-sm text-gray-500">
+          Passwords are write-only. Staff must provide their current password;
+          password strength follows the server’s Django validators.
+        </p>
+        {securityMessage && (
+          <p role="status" className="text-sm text-green-700">
+            {securityMessage}
+          </p>
+        )}
+        {securityError && (
+          <p role="alert" className="text-sm text-red-600">
+            {securityError}
+          </p>
+        )}
+
+        <div className="grid gap-3 md:grid-cols-2">
+          <input
+            type="password"
+            autoComplete="current-password"
+            placeholder="Current password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            className="rounded-lg border px-3 py-2"
+          />
+          <input
+            type="password"
+            autoComplete="new-password"
+            placeholder="New password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            className="rounded-lg border px-3 py-2"
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <button
+            onClick={() => void changePassword()}
+            disabled={!currentPassword || !newPassword}
+            className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50"
+          >
+            Change my password
+          </button>
+          <button
+            onClick={() => void logoutAllDevices()}
+            className="rounded-lg border px-4 py-2 text-sm"
+          >
+            Log out all my devices
+          </button>
+        </div>
+
         <h4 className="pt-2 font-semibold">Active staff login sessions</h4>
-        <div className="overflow-auto rounded-lg border"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Account</th><th className="p-2">Role</th><th className="p-2">Signed in</th></tr></thead><tbody>{activeSessions.map((session, i) => <tr key={`${session.username}-${session.login_at}-${i}`} className="border-b"><td className="p-2">{session.username}</td><td className="p-2">{session.role}</td><td className="p-2">{new Date(session.login_at).toLocaleString()}</td></tr>)}</tbody></table>{activeSessions.length === 0 && <p className="p-3 text-sm text-gray-500">No active sessions.</p>}</div>
+        <div className="overflow-auto rounded-lg border">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b">
+                <th className="p-2">Account</th>
+                <th className="p-2">Role</th>
+                <th className="p-2">Signed in</th>
+              </tr>
+            </thead>
+            <tbody>
+              {activeSessions.map((session, i) => (
+                <tr
+                  key={`${session.username}-${session.login_at}-${i}`}
+                  className="border-b"
+                >
+                  <td className="p-2">{session.username}</td>
+                  <td className="p-2">{session.role}</td>
+                  <td className="p-2">
+                    {new Date(session.login_at).toLocaleString()}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {activeSessions.length === 0 && (
+            <p className="p-3 text-sm text-gray-500">No active sessions.</p>
+          )}
+        </div>
+
         <h4 className="pt-2 font-semibold">Recent security activity</h4>
-        <div className="max-h-60 overflow-auto rounded-lg border"><table className="w-full text-left text-sm"><thead><tr className="border-b"><th className="p-2">Account</th><th className="p-2">Activity</th><th className="p-2">Time</th></tr></thead><tbody>{activities.map((activity, i) => <tr key={`${activity.username}-${activity.created_at}-${i}`} className="border-b"><td className="p-2">{activity.username || "Unknown"}</td><td className="p-2">{activity.action.replaceAll("_", " ")}</td><td className="p-2">{new Date(activity.created_at).toLocaleString()}</td></tr>)}</tbody></table>{activities.length === 0 && <p className="p-3 text-sm text-gray-500">No activity recorded.</p>}</div>
-      </section>
+        <div className="max-h-60 overflow-auto rounded-lg border">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b">
+                <th className="p-2">Account</th>
+                <th className="p-2">Activity</th>
+                <th className="p-2">Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {activities.map((activity, i) => (
+                <tr
+                  key={`${activity.username}-${activity.created_at}-${i}`}
+                  className="border-b"
+                >
+                  <td className="p-2">{activity.username || "Unknown"}</td>
+                  <td className="p-2">
+                    {activity.action.replaceAll("_", " ")}
+                  </td>
+                  <td className="p-2">
+                    {new Date(activity.created_at).toLocaleString()}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {activities.length === 0 && (
+            <p className="p-3 text-sm text-gray-500">No activity recorded.</p>
+          )}
+        </div>
+      </AccordionSection>
 
       {/* Operating Hours */}
-      <section className="bg-white border rounded-xl p-6 space-y-4">
-        <h3 className="text-lg font-semibold">Operating Hours</h3>
-
+      <AccordionSection
+        id="hours"
+        title="Operating Hours"
+        subtitle="Opening and closing time for each day"
+        icon={<Clock size={20} />}
+        open={openSection === "hours"}
+        onToggle={toggleSection}
+      >
         {hours.length === 0 && (
           <p className="text-sm text-gray-500">
             No operating hours have been configured yet.
@@ -507,9 +787,7 @@ export default function SettingsManager() {
             className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end border-b pb-4"
           >
             <div>
-              <p className="font-medium text-sm mb-2">
-                {hour.day_name}
-              </p>
+              <p className="font-medium text-sm mb-2">{hour.day_name}</p>
               <label className="flex items-center gap-2 text-sm">
                 <input
                   type="checkbox"
@@ -531,11 +809,7 @@ export default function SettingsManager() {
                 disabled={hour.is_closed}
                 value={hour.opening_time?.slice(0, 5) || ""}
                 onChange={(e) =>
-                  updateHourField(
-                    hour.id,
-                    "opening_time",
-                    e.target.value || null
-                  )
+                  updateHourField(hour.id, "opening_time", e.target.value || null)
                 }
                 className="w-full border rounded-lg px-3 py-2 disabled:bg-gray-100"
               />
@@ -550,11 +824,7 @@ export default function SettingsManager() {
                 disabled={hour.is_closed}
                 value={hour.closing_time?.slice(0, 5) || ""}
                 onChange={(e) =>
-                  updateHourField(
-                    hour.id,
-                    "closing_time",
-                    e.target.value || null
-                  )
+                  updateHourField(hour.id, "closing_time", e.target.value || null)
                 }
                 className="w-full border rounded-lg px-3 py-2 disabled:bg-gray-100"
               />
@@ -570,7 +840,7 @@ export default function SettingsManager() {
             </button>
           </div>
         ))}
-      </section>
+      </AccordionSection>
     </div>
   );
 }

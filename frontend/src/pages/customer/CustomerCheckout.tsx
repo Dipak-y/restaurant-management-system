@@ -70,7 +70,7 @@ export default function CustomerCheckout() {
         <ShoppingCart size={48} className="mb-4 text-ink-faint" />
         <h2 className="text-xl font-bold">Your cart is empty</h2>
         <button
-          onClick={() => navigate(`/table/${qrToken}`)}
+          onClick={() => navigate(`/table/${qrToken}/menu`)}
           className="mt-5 rounded-lg bg-brand px-5 py-3 text-white"
         >
           Browse Menu

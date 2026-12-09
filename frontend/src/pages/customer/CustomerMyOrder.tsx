@@ -16,7 +16,7 @@ interface TrackedOrder {
 const stages = ["PENDING", "VERIFIED", "PREPARING", "READY", "COMPLETED"];
 const stageLabels = ["Received", "Confirmed", "Preparing", "Ready", "Served"];
 
-export default function CustomerOrderTracking() {
+export default function CustomerMyOrder() {
   const { qrToken } = useParams();
   const navigate = useNavigate();
   const [orderNumber, setOrderNumber] = useState("");
@@ -89,7 +89,7 @@ export default function CustomerOrderTracking() {
   return (
     <div className="min-h-screen px-4 py-8 sm:px-6">
       <main className="mx-auto max-w-2xl">
-        <button onClick={() => navigate(`/table/${qrToken}`)} className="mb-6 flex items-center gap-2 text-sm font-semibold text-ink-muted hover:text-ink">
+        <button onClick={() => navigate(`/table/${qrToken}/menu`)} className="mb-6 flex items-center gap-2 text-sm font-semibold text-ink-muted hover:text-ink">
           <ArrowLeft size={17} /> Back to menu
         </button>
         <section className="rounded-2xl bg-surface p-6 shadow-sm sm:p-9">

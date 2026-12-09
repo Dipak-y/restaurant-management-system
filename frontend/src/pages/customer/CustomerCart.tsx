@@ -63,7 +63,7 @@ export default function CustomerCart() {
             </p>
 
             <button
-              onClick={() => navigate(`/table/${qrToken}`)}
+              onClick={() => navigate(`/table/${qrToken}/menu`)}
               className="mt-6 rounded-lg bg-brand px-6 py-3 font-medium text-white hover:bg-brand-hover"
             >
               Browse Menu
@@ -216,7 +216,7 @@ export default function CustomerCart() {
               </button>
 
               <button
-                onClick={() => navigate(`/table/${qrToken}`)}
+                onClick={() => navigate(`/table/${qrToken}/menu`)}
                 className="mt-3 w-full rounded-lg border border-line py-3 font-medium text-ink hover:bg-surface-2"
               >
                 Continue Ordering

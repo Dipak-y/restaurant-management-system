@@ -62,7 +62,7 @@ export default function CustomerOrderSuccess() {
         </p>
 
         <button
-          onClick={() => navigate(`/table/${qrToken}`)}
+          onClick={() => navigate(`/table/${qrToken}/menu`)}
           className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand py-3 font-semibold text-white hover:bg-brand-hover"
         >
           <ArrowLeft size={18} />

@@ -1,6 +1,10 @@
 
-from rest_framework import generics
+from rest_framework import generics, status
 from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from channels.layers import get_channel_layer
+from asgiref.sync import async_to_sync
 
 from .models import DinningTable
 from .serializers import (
@@ -37,3 +41,25 @@ class TableQRLookupView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         return DinningTable.objects.filter(is_active=True)
+
+
+class CallWaiterView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request, qr_token):
+        table = DinningTable.objects.filter(qr_token=qr_token, is_active=True).first()
+        if not table:
+            return Response({"detail": "Invalid or inactive table QR code."}, status=status.HTTP_404_NOT_FOUND)
+
+        channel_layer = get_channel_layer()
+        if channel_layer:
+            async_to_sync(channel_layer.group_send)(
+                "waiters",
+                {
+                    "type": "waiter_call",
+                    "table_number": table.table_number,
+                    "message": f"A customer at table {table.table_number} needs assistance.",
+                },
+            )
+
+        return Response({"detail": "A waiter has been notified."}, status=status.HTTP_200_OK)

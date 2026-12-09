@@ -115,6 +115,9 @@ export default function StaffOrders() {
       ) {
         fetchOrders();
       }
+      if (data.type === "waiter_call") {
+        setSuccess(data.message || `Customer at table ${data.table_number} needs assistance.`);
+      }
     } catch (error) {
       console.error("Invalid WebSocket message:", error);
     }

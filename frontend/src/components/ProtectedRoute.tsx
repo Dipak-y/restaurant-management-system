@@ -9,7 +9,7 @@ interface ProtectedRouteProps {
 export default function ProtectedRoute({
   allowedRoles,
 }: ProtectedRouteProps) {
-  const { isAuthenticated, role, mustChangePassword } = useAuth();
+  const { isAuthenticated, role } = useAuth();
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
@@ -18,8 +18,6 @@ export default function ProtectedRoute({
   if (!role || !allowedRoles.includes(role.toUpperCase())) {
     return <Navigate to="/unauthorized" replace />;
   }
-
-  if (mustChangePassword && window.location.pathname !== "/change-password") return <Navigate to="/change-password" replace />;
 
   return <Outlet />;
 }

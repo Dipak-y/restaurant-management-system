@@ -5,27 +5,29 @@ import Login from "./pages/Login";
 import ChangePassword from "./pages/ChangePassword";
 
 import CustomerMenu from "./pages/customer/CustomerMenu";
+import CustomerHome from "./pages/customer/CustomerHome";
 import CustomerCart from "./pages/customer/CustomerCart";
 import CustomerCheckout from "./pages/customer/CustomerCheckout";
 import CustomerOrderSuccess from "./pages/customer/CustomerOrderSuccess";
-import CustomerOrderTracking from "./pages/customer/CustomerOrderTracking";
 
 import StaffOrders from "./pages/staff/StaffOrders";
 import KitchenDashboard from "./pages/kitchen/KitchenDashboard";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 
 import ProtectedRoute from "./components/ProtectedRoute";
+import CustomerMyOrder from "./pages/customer/CustomerMyOrder";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         {/* Public Customer Routes */}
-        <Route path="/table/:qrToken" element={<CustomerMenu />} />
+        <Route path="/table/:qrToken" element={<CustomerHome />} />
+        <Route path="/table/:qrToken/menu" element={<CustomerMenu />} />
         <Route path="/table/:qrToken/cart" element={<CustomerCart />} />
         <Route path="/table/:qrToken/checkout" element={<CustomerCheckout />} />
         <Route path="/table/:qrToken/order-success" element={<CustomerOrderSuccess />} />
-        <Route path="/table/:qrToken/track" element={<CustomerOrderTracking />} />
+        <Route path="/table/:qrToken/track" element={<CustomerMyOrder />} />
 
         {/* Public Login */}
         <Route path="/login" element={<Login />} />

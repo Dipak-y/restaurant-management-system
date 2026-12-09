@@ -5,18 +5,18 @@
   --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
 
-  --color-canvas: #06151f;
-  --color-surface: #0c2434;
-  --color-surface-2: #123247;
-  --color-surface-3: #1a4560;
-  --color-line: #1d4157;
-  --color-ink: #e9f5fa;
-  --color-ink-muted: #9bbccb;
-  --color-ink-faint: #7197a9;
+  --color-canvas: #17191a;
+  --color-surface: #202223;
+  --color-surface-2: #292c2d;
+  --color-surface-3: #393d3e;
+  --color-line: #343738;
+  --color-ink: #f2f1ed;
+  --color-ink-muted: #a5a6a2;
+  --color-ink-faint: #777a78;
 
-  --color-brand: #1b78a1;
-  --color-brand-hover: #2189b8;
-  --color-aqua: #7dd3f0;
+  --color-brand: #f05a2a;
+  --color-brand-hover: #ff7040;
+  --color-aqua: #ff9a70;
   --color-bean: #c98e5a;
 
   --color-ok: #5fd3a0;
@@ -47,8 +47,8 @@
     font-family: var(--font-sans);
     color: var(--color-ink);
     background:
-      radial-gradient(60rem 38rem at 88% -8%, rgb(125 211 240 / 0.14), transparent 62%),
-      radial-gradient(48rem 38rem at -8% 108%, rgb(27 120 161 / 0.22), transparent 58%),
+      radial-gradient(60rem 38rem at 88% -8%, rgb(240 90 42 / 0.08), transparent 62%),
+      radial-gradient(48rem 38rem at -8% 108%, rgb(240 90 42 / 0.06), transparent 58%),
       var(--color-canvas);
     background-attachment: fixed;
     -webkit-font-smoothing: antialiased;

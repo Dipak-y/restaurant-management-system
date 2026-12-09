@@ -1,6 +1,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw, Search, Eye, X, ShoppingBag } from "lucide-react";
+import { RefreshCw, Search, Eye, X, ShoppingBag, Clock3, Check, ChefHat, CircleCheck } from "lucide-react";
 import api from "../../services/api";
 
 interface OrderItem {
@@ -50,6 +50,7 @@ export default function OrdersManager() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [view, setView] = useState<"board" | "all">("board");
 
   const fetchOrders = useCallback(async () => {
     try {
@@ -116,9 +117,9 @@ export default function OrdersManager() {
       {/* Heading */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h1 className="text-2xl font-bold">Orders Management</h1>
+          <h1 className="text-2xl font-bold">Orders</h1>
           <p className="mt-1 text-sm text-ink-muted">
-            View and monitor all restaurant orders.
+            Keep every order moving through the kitchen.
           </p>
         </div>
 
@@ -132,6 +133,12 @@ export default function OrdersManager() {
         </button>
       </div>
 
+      <div className="flex gap-5 border-b border-line" role="tablist" aria-label="Order views">
+        <button role="tab" aria-selected={view === "board"} onClick={() => setView("board")} className={`border-b-2 px-1 pb-3 text-sm font-medium ${view === "board" ? "border-brand text-ink" : "border-transparent text-ink-muted hover:text-ink"}`}>Dispatch board <span className="ml-1.5 rounded-full bg-surface-2 px-2 py-0.5 text-xs">{orders.filter((order) => !["COMPLETED", "CANCELLED"].includes(order.status)).length}</span></button>
+        <button role="tab" aria-selected={view === "all"} onClick={() => setView("all")} className={`border-b-2 px-1 pb-3 text-sm font-medium ${view === "all" ? "border-brand text-ink" : "border-transparent text-ink-muted hover:text-ink"}`}>All orders <span className="ml-1.5 rounded-full bg-surface-2 px-2 py-0.5 text-xs">{totalOrders}</span></button>
+      </div>
+
+      {view === "all" && <>
       {/* Statistics */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
@@ -190,6 +197,7 @@ export default function OrdersManager() {
           <option value="CANCELLED">Cancelled</option>
         </select>
       </div>
+      </>}
 
       {/* Error */}
       {error && (
@@ -198,6 +206,29 @@ export default function OrdersManager() {
         </div>
       )}
 
+      {view === "board" ? (
+        <div className="grid gap-4 xl:grid-cols-4">
+          {([
+            { key: "PENDING", label: "New orders", Icon: Clock3, color: "text-brand" },
+            { key: "VERIFIED", label: "Verified", Icon: Check, color: "text-info" },
+            { key: "PREPARING", label: "Preparing", Icon: ChefHat, color: "text-warn" },
+            { key: "COMPLETED", label: "Completed", Icon: CircleCheck, color: "text-ok" },
+          ] as const).map((column) => {
+            const columnOrders = orders.filter((order) => column.key === "COMPLETED" ? ["COMPLETED", "SERVED", "READY"].includes(order.status) : order.status === column.key)
+              .filter((order) => !search || `${order.order_number} ${order.customer_name} ${order.customer_phone} ${order.table_number}`.toLowerCase().includes(search.toLowerCase()));
+            return <section key={column.key} className="min-w-0 rounded-2xl border border-line bg-surface/70 p-3">
+              <div className="mb-3 flex items-center justify-between px-1"><div className="flex items-center gap-2"><column.Icon size={16} className={column.color}/><h2 className="text-sm font-semibold">{column.label}</h2></div><span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-muted">{columnOrders.length}</span></div>
+              <div className="space-y-3">
+                {loading ? <div className="rounded-xl border border-line p-4 text-sm text-ink-faint">Loading orders…</div> : columnOrders.length === 0 ? <div className="rounded-xl border border-dashed border-line px-3 py-8 text-center text-xs text-ink-faint">No orders here</div> : columnOrders.map((order) => <button key={order.id} onClick={() => setSelectedOrder(order)} className="block w-full rounded-xl border border-line bg-surface p-4 text-left transition hover:border-brand/60 hover:bg-surface-2">
+                  <div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold text-ink-muted">#{order.order_number.slice(0, 8)}</span><span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${statusStyles[order.status] || "bg-surface-2 text-ink-muted"}`}>{order.status}</span></div>
+                  <p className="mt-3 truncate text-sm font-semibold">{order.customer_name || "Guest"}</p><p className="mt-0.5 text-xs text-ink-muted">Table {order.table_number} · {order.items.reduce((sum, item) => sum + item.quantity, 0)} items</p>
+                  <div className="mt-3 border-t border-line pt-3"><p className="line-clamp-2 text-xs leading-5 text-ink-muted">{order.items.map((item) => `${item.quantity}× ${item.menu_item_name}`).join(" · ")}</p><div className="mt-3 flex items-center justify-between"><span className="text-xs text-ink-faint">{new Date(order.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span><strong className="text-sm">{formatPrice(getOrderTotal(order))}</strong></div></div>
+                </button>)}
+              </div>
+            </section>;
+          })}
+        </div>
+      ) : <>
       {/* Orders Table */}
       <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
         <div className="border-b p-5">
@@ -298,6 +329,7 @@ export default function OrdersManager() {
           </div>
         )}
       </div>
+      </>}
 
       {/* Order Details Modal */}
       {selectedOrder && (
