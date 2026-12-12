@@ -1,390 +1,195 @@
-
-import { useEffect, useState } from "react";
-import { RefreshCw, ShoppingBag, CheckCircle } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Bell, ClipboardList, LayoutGrid, LogOut, RefreshCw, Settings as Gear, User } from "lucide-react";
 import api from "../../services/api";
+import { useAuth } from "../../context/AuthContext";
+import { loadSettings, saveSettings, playAlert, unlockSound, type AlertSettings } from "./alerts";
+import Overview, { type Floor } from "./Overview";
+import OrderCard, { type Order } from "./OrderCard";
+import Profile from "./Profile";
+import Settings from "./Settings";
 
-interface OrderItem {
-  id: number;
-  menu_item_name: string;
-  quantity: number;
-  unit_price: string;
-  subtotal: string;
-  special_instructions: string;
-}
+const PAGES = [
+  { id: "overview", label: "Overview", icon: LayoutGrid },
+  { id: "orders", label: "Orders", icon: ClipboardList },
+  { id: "profile", label: "Profile", icon: User },
+  { id: "settings", label: "Settings", icon: Gear },
+] as const;
+const FILTERS = ["ALL", "PENDING", "VERIFIED", "PREPARING", "READY", "COMPLETED"];
 
-interface Order {
-  id: number;
-  order_number: string;
-  table_number: string;
-  customer_name: string;
-  customer_phone: string;
-  status: string;
-  notes: string;
-  items: OrderItem[];
-  created_at: string;
-}
+const pad = (n: number) => String(n).padStart(2, "0");
+const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const timeNow = (d = new Date()) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 export default function StaffOrders() {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+  const [page, setPage] = useState<(typeof PAGES)[number]["id"]>("overview");
   const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [floor, setFloor] = useState<Floor>({ tables: [], reservations: [], calls: [] });
+  const [when, setWhen] = useState({ date: "", time: "" }); // empty means "now"
+  const [clock, setClock] = useState(new Date());
+  const [filter, setFilter] = useState("ALL");
+  const [search, setSearch] = useState("");
+  const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [verifyingId, setVerifyingId] = useState<number | null>(null);
-  const [servingId, setServingId] = useState<number | null>(null);
+  const [live, setLive] = useState(false);
+  const [soundReady, setSoundReady] = useState(false);
+  const [settings, setSettings] = useState(loadSettings);
+  const [me, setMe] = useState<{ username: string; first_name: string; last_name: string; role: string; profile_image: string | null } | null>(null);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
 
-  const fetchOrders = async () => {
+  const date = when.date || today(clock);
+  const time = when.time || timeNow(clock);
+
+  const load = useCallback(async () => {
     try {
+      const [orderResponse, floorResponse] = await Promise.all([api.get("/orders/list/"), api.get("/table/staff/floor/", { params: { date } })]);
+      setOrders(orderResponse.data);
+      setFloor(floorResponse.data);
       setError("");
-
-      const response = await api.get("/orders/list/");
-
-      setOrders(response.data);
     } catch (err: any) {
-      setError(
-        err.response?.data?.detail ||
-        "Unable to load orders. Please check your login."
-      );
-    } finally {
-      setLoading(false);
+      setError(err.response?.data?.detail || "Unable to load the dashboard. Check the connection and refresh.");
     }
-  };
+  }, [date]);
+  const loadRef = useRef(load);
+  loadRef.current = load;
 
-  const verifyOrder = async (orderId: number) => {
-    try {
-      setVerifyingId(orderId);
-      setError("");
-      setSuccess("");
-
-      await api.post(`/orders/${orderId}/verify/`);
-
-      setSuccess("Order verified successfully.");
-
-      await fetchOrders();
-    } catch (err: any) {
-      setError(
-        err.response?.data?.detail ||
-        "Unable to verify this order."
-      );
-    } finally {
-      setVerifyingId(null);
-    }
-  };
-
-  const serveOrder = async (orderId: number) => {
-    try {
-      setServingId(orderId);
-      setError("");
-      setSuccess("");
-      await api.post(`/orders/${orderId}/serve/`);
-      setSuccess("Order marked as served.");
-      await fetchOrders();
-    } catch (err: any) {
-      setError(err.response?.data?.detail || "Unable to mark this order as served.");
-    } finally {
-      setServingId(null);
-    }
-  };
-
+  // Load now, then poll as a fallback in case a live message is missed
   useEffect(() => {
-  fetchOrders();
+    void load();
+    const timer = window.setInterval(() => { setClock(new Date()); void loadRef.current(); }, 20000);
+    return () => window.clearInterval(timer);
+  }, [load]);
 
-  const token = sessionStorage.getItem("access_token");
+  // Name and photo for the sidebar
+  useEffect(() => {
+    api.get("/accounts/me/").then(r => setMe(r.data)).catch(() => {});
+  }, []);
+  const fullName = me ? `${me.first_name} ${me.last_name}`.trim() || me.username : "";
 
-  if (!token) {
-    console.error("No access token found for Staff WebSocket");
-    return;
-  }
+  // Live updates, with automatic reconnect
+  useEffect(() => {
+    let socket: WebSocket;
+    let retry = 0;
+    let closed = false;
+    const connect = () => {
+      const token = sessionStorage.getItem("access_token");
+      if (!token) return;
+      const base = (api.defaults.baseURL || "").replace(/^http/, "ws");
+      socket = new WebSocket(`${base}/ws/orders/?token=${encodeURIComponent(token)}`);
+      socket.onopen = () => { setLive(true); void loadRef.current(); };
+      socket.onmessage = event => {
+        const data = JSON.parse(event.data);
+        if (data.type === "waiter_call" || (data.type === "new_order" && settingsRef.current.newOrders)) playAlert(settingsRef.current);
+        void loadRef.current();
+      };
+      socket.onclose = () => { setLive(false); if (!closed) retry = window.setTimeout(connect, 3000); };
+    };
+    connect();
+    return () => { closed = true; window.clearTimeout(retry); socket?.close(); };
+  }, []);
 
-  const socket = new WebSocket(
-    `ws://127.0.0.1:8000/ws/orders/?token=${encodeURIComponent(token)}`
-  );
+  // Browsers block sound until the first tap
+  useEffect(() => {
+    const unlock = () => void unlockSound().then(setSoundReady);
+    window.addEventListener("pointerdown", unlock, { once: true });
+    return () => window.removeEventListener("pointerdown", unlock);
+  }, []);
 
-  socket.onopen = () => {
-    console.log("Staff WebSocket connected");
-  };
+  // Keep ringing until every call is attended
+  const calls = floor.calls.length;
+  useEffect(() => {
+    if (!calls || !settings.repeat) return;
+    const timer = window.setInterval(() => playAlert(settingsRef.current), settings.repeat * 1000);
+    return () => { window.clearInterval(timer); navigator.vibrate?.(0); };
+  }, [calls, settings.repeat]);
 
-  socket.onmessage = (event) => {
+  const post = async (id: number, url: string) => {
     try {
-      const data = JSON.parse(event.data);
-
-      console.log("Staff received:", data);
-
-      if (
-        data.type === "new_order" ||
-        data.type === "order_updated"
-      ) {
-        fetchOrders();
-      }
-      if (data.type === "waiter_call") {
-        setSuccess(data.message || `Customer at table ${data.table_number} needs assistance.`);
-      }
-    } catch (error) {
-      console.error("Invalid WebSocket message:", error);
+      setBusy(id);
+      await api.post(url);
+      await load();
+    } catch (err: any) {
+      setError(err.response?.data?.detail || "That action didn't go through. Try again.");
+    } finally {
+      setBusy(null);
     }
   };
+  const act = (id: number, action: "verify" | "serve") => void post(id, `/orders/${id}/${action}/`);
+  const attend = (id: number) => void post(id, `/table/staff/calls/${id}/resolve/`);
+  const changeSettings = (value: AlertSettings) => { setSettings(value); saveSettings(value); };
 
-  socket.onerror = (error) => {
-    console.error("Staff WebSocket error:", error);
-  };
-
-  socket.onclose = () => {
-    console.log("Staff WebSocket disconnected");
-  };
-
-  return () => {
-    socket.close();
-  };
-}, []);
-
-  const formatDate = (date: string) =>
-    new Date(date).toLocaleString();
-
-  const pendingOrders = orders.filter(
-    order => order.status === "PENDING"
-  ).length;
-
-  const verifiedOrders = orders.filter(
-    order => order.status === "VERIFIED"
-  ).length;
+  const listed = orders.filter(o => (filter === "ALL" || o.status === filter) &&
+    `${o.table_number} ${o.customer_name} ${o.order_number}`.toLowerCase().includes(search.toLowerCase()));
+  const nav = "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium";
 
   return (
-    <div className="min-h-screen p-6">
-      <div className="mx-auto max-w-6xl">
-
-        {/* Header */}
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-ink">
-              Orders Dashboard
-            </h1>
-
-            <p className="text-sm text-ink-muted">
-              Manage and verify customer orders
-            </p>
-          </div>
-
-          <button
-            onClick={fetchOrders}
-            className="flex items-center gap-2 rounded-lg bg-surface-3 px-4 py-2 text-white hover:bg-brand-hover"
-          >
-            <RefreshCw size={16} />
-            Refresh
+    <div className="staff-shell min-h-screen md:flex">
+      <nav aria-label="Staff" className="flex gap-1 overflow-x-auto border-b border-line bg-surface p-3 md:sticky md:top-0 md:h-screen md:w-56 md:shrink-0 md:flex-col md:border-b-0 md:border-r">
+        <p className="hidden px-3 pb-4 pt-2 font-display text-lg font-semibold md:block">Staff panel</p>
+        {PAGES.map(({ id, label, icon: Icon }) => (
+          <button key={id} onClick={() => setPage(id)} aria-current={page === id ? "page" : undefined}
+            className={`${nav} ${page === id ? "bg-brand text-white" : "text-ink-muted hover:bg-surface-2"}`}>
+            <Icon size={18} />{label}
           </button>
-        </div>
-
-        {/* Dashboard Statistics */}
-        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-
-          <div className="rounded-xl bg-surface p-5 shadow-sm">
-            <p className="text-sm text-ink-muted">
-              Total Orders
-            </p>
-
-            <h2 className="mt-2 text-3xl font-bold text-ink">
-              {orders.length}
-            </h2>
-          </div>
-
-          <div className="rounded-xl bg-surface p-5 shadow-sm">
-            <p className="text-sm text-ink-muted">
-              Pending Verification
-            </p>
-
-            <h2 className="mt-2 text-3xl font-bold text-aqua">
-              {pendingOrders}
-            </h2>
-          </div>
-
-          <div className="rounded-xl bg-surface p-5 shadow-sm">
-            <p className="text-sm text-ink-muted">
-              Verified Orders
-            </p>
-
-            <h2 className="mt-2 text-3xl font-bold text-ok">
-              {verifiedOrders}
-            </h2>
-          </div>
-
-        </div>
-
-        {/* Success Message */}
-        {success && (
-          <div className="mb-4 rounded-lg bg-ok/15 p-4 text-ok">
-            {success}
+        ))}
+        {me && (
+          <div className="flex shrink-0 gap-1 md:mt-auto md:flex-col md:border-t md:border-line md:pt-3">
+            <button onClick={() => setPage("profile")} className="flex items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-surface-2">
+              {me.profile_image
+                ? <img src={me.profile_image} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-3 font-semibold">{fullName[0].toUpperCase()}</span>}
+              <span className="min-w-0">
+                <span className="block max-w-32 truncate text-sm font-semibold">{fullName}</span>
+                <span className="block text-xs capitalize text-ink-muted">{me.role.toLowerCase()}</span>
+              </span>
+            </button>
           </div>
         )}
+        <button onClick={() => void logout().finally(() => navigate("/login", { replace: true }))} className={`${nav} text-danger hover:bg-danger/15 ${me ? "" : "md:mt-auto"}`}>
+          <LogOut size={18} />Log out
+        </button>
+      </nav>
 
-        {/* Error Message */}
-        {error && (
-          <div className="mb-4 rounded-lg bg-danger/15 p-4 text-danger">
-            {error}
+      <main className="min-w-0 flex-1 p-4 md:p-6">
+        <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold">{PAGES.find(p => p.id === page)!.label}</h1>
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span className={live ? "text-ok" : "text-warn"}>{live ? "Live" : "Reconnecting…"}</span>
+            {settings.sound && !soundReady && <span className="rounded-lg bg-warn/15 px-3 py-1.5 text-warn">Tap anywhere to turn on sound</span>}
+            {calls > 0 && (
+              <button onClick={() => setPage("overview")} className="flex animate-pulse items-center gap-2 rounded-lg bg-danger-solid px-3 py-1.5 font-semibold text-white">
+                <Bell size={16} />Calling from table {floor.calls.map(c => c.table_number).join(", ")}
+              </button>
+            )}
+            <button onClick={() => void load()} aria-label="Refresh" className="rounded-lg bg-surface-3 p-2"><RefreshCw size={16} /></button>
           </div>
+        </header>
+        {error && <p role="alert" className="mb-4 rounded-lg bg-danger/15 p-3 text-sm text-danger">{error}</p>}
+
+        {page === "overview" && <Overview floor={floor} orders={orders} busy={busy} date={date} time={time}
+          onWhen={(d, t) => setWhen({ date: d, time: t })} onAction={act} onAttend={attend} />}
+        {page === "orders" && (
+          <>
+            <div className="mb-4 flex flex-wrap gap-2">
+              {FILTERS.map(f => (
+                <button key={f} onClick={() => setFilter(f)} className={`rounded-full px-4 py-1.5 text-sm ${filter === f ? "bg-brand text-white" : "bg-surface-2 text-ink-muted"}`}>
+                  {f[0] + f.slice(1).toLowerCase()} ({f === "ALL" ? orders.length : orders.filter(o => o.status === f).length})
+                </button>
+              ))}
+              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search table, name or order" aria-label="Search orders" className="min-w-56 rounded-lg border border-line px-3 py-1.5 text-sm" />
+            </div>
+            <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+              {listed.map(o => <OrderCard key={o.id} order={o} busy={busy} onAction={act} />)}
+            </div>
+            {!listed.length && <p className="text-ink-muted">No orders match.</p>}
+          </>
         )}
-
-        {/* Loading */}
-        {loading ? (
-          <p className="py-10 text-center text-ink-muted">
-            Loading orders...
-          </p>
-
-        ) : orders.length === 0 ? (
-
-          <div className="rounded-xl bg-surface p-10 text-center shadow-sm">
-            <ShoppingBag
-              className="mx-auto mb-3 text-ink-faint"
-              size={36}
-            />
-
-            <p className="text-ink-muted">
-              No orders found.
-            </p>
-          </div>
-
-        ) : (
-
-          <div className="space-y-4">
-
-            {orders.map(order => (
-
-              <div key={order.id} className="rounded-xl bg-surface p-5 shadow-sm">
-                {/* Order Header */}
-                <div className="flex flex-wrap justify-between gap-3 border-b pb-4">
-
-                  <div>
-                    <h2 className="font-bold text-ink">
-                      Order #{order.order_number.slice(0, 8)}
-                    </h2>
-
-                    <p className="text-sm text-ink-muted">
-                      Table {order.table_number}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-3">
-
-                    <span
-                      className={`h-fit rounded-full px-3 py-1 text-sm font-medium ${
-                        order.status === "PENDING"
-                          ? "bg-brand/20 text-aqua"
-                          : order.status === "VERIFIED"
-                          ? "bg-info/15 text-info"
-                          : order.status === "PREPARING"
-                          ? "bg-warn/15 text-warn"
-                          : order.status === "READY"
-                          ? "bg-ok/15 text-ok"
-                          : order.status === "COMPLETED" || order.status === "SERVED"
-                          ? "bg-ok/15 text-ok"
-                          : "bg-surface-2 text-ink"
-                      }`}
-                    >
-                      {order.status}
-                    </span>
-
-                    {/* Verify Button */}
-                    {String(order.status).trim().toUpperCase() === "PENDING" && (
-                        <button
-                            type="button"
-                            onClick={() => verifyOrder(order.id)}
-                            disabled={verifyingId !== null}
-                            className="flex items-center gap-2 rounded-lg bg-ok-solid px-4 py-2 text-sm font-semibold text-white hover:bg-ok-solid/85 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                            <CheckCircle size={16} />
-
-                            {verifyingId === order.id
-                            ? "Verifying..."
-                            : "Verify Order"}
-                        </button>
-                        )}
-
-                    {order.status === "READY" && (
-                      <button
-                        type="button"
-                        onClick={() => serveOrder(order.id)}
-                        disabled={servingId !== null || verifyingId !== null}
-                        className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <CheckCircle size={16} />
-                        {servingId === order.id ? "Updating…" : "Mark as Served"}
-                      </button>
-                    )}
-
-                  </div>
-                </div>
-
-                {/* Customer Details */}
-                <div className="grid grid-cols-1 gap-2 py-4 text-sm sm:grid-cols-2">
-
-                  <p>
-                    <strong>Customer:</strong>{" "}
-                    {order.customer_name || "Guest"}
-                  </p>
-
-                  <p>
-                    <strong>Phone:</strong>{" "}
-                    {order.customer_phone || "Not provided"}
-                  </p>
-
-                  <p>
-                    <strong>Placed:</strong>{" "}
-                    {formatDate(order.created_at)}
-                  </p>
-
-                </div>
-
-                {/* Ordered Items */}
-                <div className="border-t pt-3">
-
-                  <h3 className="mb-3 font-semibold text-ink">
-                    Ordered Items
-                  </h3>
-
-                  <div className="space-y-3">
-
-                    {order.items.map(item => (
-
-                      <div
-                        key={item.id}
-                        className="flex justify-between gap-3 text-sm"
-                      >
-
-                        <div>
-                          <p className="font-medium">
-                            {item.menu_item_name} × {item.quantity}
-                          </p>
-
-                          {item.special_instructions && (
-                            <p className="text-ink-muted">
-                              Note: {item.special_instructions}
-                            </p>
-                          )}
-                        </div>
-
-                        <p className="whitespace-nowrap font-medium">
-                          Rs. {item.subtotal}
-                        </p>
-
-                      </div>
-
-                    ))}
-
-                  </div>
-                </div>
-
-                {/* Order Notes */}
-                {order.notes && (
-                  <p className="mt-4 border-t pt-3 text-sm text-ink-muted">
-                    <strong>Order notes:</strong> {order.notes}
-                  </p>
-                )}
-
-              </div>
-
-            ))}
-
-          </div>
-        )}
-
-      </div>
+        {page === "profile" && <Profile onSaved={setMe} />}
+        {page === "settings" && <Settings value={settings} onChange={changeSettings} />}
+      </main>
     </div>
   );
 }
