@@ -114,9 +114,13 @@ class OrderConsumer(AsyncJsonWebsocketConsumer):
     async def waiter_call(self, event):
         await self.send_json({
             "type": "waiter_call",
+            "call_id": event.get("call_id"),
             "table_number": event["table_number"],
             "message": event["message"],
         })
+
+    async def waiter_call_resolved(self, event):
+        await self.send_json({"type": "waiter_call_resolved", "call_id": event["call_id"]})
 
     async def test_message(self, event):
         await self.send_json({

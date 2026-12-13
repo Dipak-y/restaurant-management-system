@@ -4,6 +4,9 @@ interface Props {
   name: string;
   capacity: number;
   state: SeatState;
+  calling?: boolean;
+  badge?: { text: string; className: string };
+  note?: string;
   selected?: boolean;
   onSelect: () => void;
 }
@@ -18,7 +21,7 @@ function Chairs({ count, vertical, tone }: { count: number; vertical?: boolean; 
   );
 }
 
-export default function SeatTable({ name, capacity, state, selected, onSelect }: Props) {
+export default function SeatTable({ name, capacity, state, calling, badge, note, selected, onSelect }: Props) {
   const cap = Math.min(Math.max(capacity, 1), 12);
   const sides = cap >= 3 ? 1 : 0;
   const rest = cap - sides * 2;
@@ -41,7 +44,11 @@ export default function SeatTable({ name, capacity, state, selected, onSelect }:
       <div className="flex items-center gap-2">
         {sides > 0 && <Chairs count={1} vertical tone={tone} />}
         <div className="relative flex h-24 w-32 flex-col items-center justify-center rounded-xl border border-line bg-surface-2 shadow-sm">
-          {state === "booked" && (
+          {badge ? (
+            <span className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-xs font-semibold ${badge.className}`}>
+              {badge.text}
+            </span>
+          ) : state === "booked" && (
             <span className="absolute right-2 top-2 rounded-full bg-warn/15 px-2 py-0.5 text-xs font-semibold text-warn">
               Booked
             </span>
@@ -53,6 +60,8 @@ export default function SeatTable({ name, capacity, state, selected, onSelect }:
           )}
           <span className="font-display text-base font-semibold">Table {name}</span>
           <span className="text-xs text-ink-muted">seats {capacity}</span>
+          {note && <span className="text-xs text-ink-muted">{note}</span>}
+          {calling && <span className="sr-only">Calling staff</span>}
         </div>
         {sides > 0 && <Chairs count={1} vertical tone={tone} />}
       </div>

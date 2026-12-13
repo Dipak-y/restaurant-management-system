@@ -1,319 +1,167 @@
-
-import { useEffect, useState } from "react";
-import { RefreshCw, ChefHat, Clock } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ChefHat, ClipboardList, LayoutGrid, LogOut, RefreshCw, User, KeyRound } from "lucide-react";
 import api from "../../services/api";
+import { useAuth } from "../../context/AuthContext";
+import Profile from "../staff/Profile";
+import KitchenOrderCard, { isDone, isLive, isReady, type KitchenOrder } from "./KitchenOrderCard";
+import {ChangePassword} from "./ChangePassword";
 
-interface KitchenOrderItem {
-  id: number;
-  menu_item_name: string;
-  quantity: number;
-  status: string;
-  notes?: string;
-}
-
-interface KitchenOrder {
-  id: number;
-  order: number;
-  status: string;
-  received_at: string;
-  items: KitchenOrderItem[];
-}
+const PAGES = [
+  { id: "overview", label: "Overview", icon: LayoutGrid },
+  { id: "orders", label: "Orders", icon: ClipboardList },
+  { id: "profile", label: "Profile", icon: User },
+  { id: "password", label: "Change Password", icon: KeyRound }
+] as const;
+const FILTERS = ["ALL", "COOKING", "READY", "COMPLETED"] as const;
+const BASE = "/kdashboard/me";
 
 export default function KitchenDashboard() {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
+  const [page, setPage] = useState<(typeof PAGES)[number]["id"]>("overview");
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("ALL");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const [live, setLive] = useState(false);
+  const [me, setMe] = useState<{ username: string; first_name: string; last_name: string; profile_image: string | null } | null>(null);
 
-  const fetchOrders = async () => {
+  const seen = useRef<Set<number> | null>(null);
+
+  const load = useCallback(async () => {
     try {
+      const { data } = await api.get<KitchenOrder[]>("/kdashboard/overview/");
+      // Ring when a newly verified order arrives (not on the first load)
+      const liveIds = new Set(data.filter(isLive).map(o => o.id));
+      seen.current = liveIds;
+      setOrders(data);
       setError("");
-
-      const response = await api.get("/kitchen/orders/");
-
-      setOrders(
-        Array.isArray(response.data)
-          ? response.data
-          : response.data.results || []
-      );
     } catch (err: any) {
-      setError(
-        err.response?.data?.detail ||
-        "Unable to load kitchen orders."
-      );
-    } finally {
-      setLoading(false);
+      setError(err.response?.data?.detail || "Unable to load orders. Check the connection and refresh.");
     }
-  };
-
-  const updateItemStatus = async (
-    itemId: number,
-    newStatus: string
-  ) => {
-    try {
-      setUpdatingId(itemId);
-      setError("");
-
-      await api.patch(`/kitchen/items/${itemId}/status/`, {
-        status: newStatus,
-      });
-
-      await fetchOrders();
-    } catch (err: any) {
-      setError(
-        err.response?.data?.error ||
-        err.response?.data?.detail ||
-        "Unable to update item status."
-      );
-    } finally {
-      setUpdatingId(null);
-    }
-  };
+  }, []);
+  const loadRef = useRef(load);
+  loadRef.current = load;
 
   useEffect(() => {
-  fetchOrders();
+    void load();
+    const timer = window.setInterval(() => void loadRef.current(), 20000);
+    return () => window.clearInterval(timer);
+  }, [load]);
 
-  const token = sessionStorage.getItem("access_token");
+  useEffect(() => { api.get(`${BASE}/`).then(r => setMe(r.data)).catch(() => {}); }, []);
 
-  if (!token) {
-    console.error("No access token found for Kitchen WebSocket");
-    return;
-  }
+  useEffect(() => {
+    let socket: WebSocket;
+    let retry = 0;
+    let closed = false;
+    const connect = () => {
+      const token = sessionStorage.getItem("access_token");
+      if (!token) return;
+      const base = (api.defaults.baseURL || "").replace(/^http/, "ws");
+      socket = new WebSocket(`${base}/ws/orders/?token=${encodeURIComponent(token)}`);
+      socket.onopen = () => { setLive(true); void loadRef.current(); };
+      socket.onmessage = () => void loadRef.current();
+      socket.onclose = () => { setLive(false); if (!closed) retry = window.setTimeout(connect, 3000); };
+    };
+    connect();
+    return () => { closed = true; window.clearTimeout(retry); socket?.close(); };
+  }, []);
 
-  const socket = new WebSocket(
-    `ws://127.0.0.1:8000/ws/orders/?token=${encodeURIComponent(token)}`
-  );
 
-  socket.onopen = () => {
-    console.log("Kitchen WebSocket connected");
-  };
-
-  socket.onmessage = (event) => {
+  const setItem = (itemId: number, status: string) => api.patch(`/kitchen/items/${itemId}/status/`, { status });
+  const run = async (job: () => Promise<unknown>) => {
     try {
-      const data = JSON.parse(event.data);
-
-      console.log("Kitchen received:", data);
-
-      if (
-        data.type === "new_order" ||
-        data.type === "order_updated"
-      ) {
-        fetchOrders();
-      }
-    } catch (error) {
-      console.error("Invalid WebSocket message:", error);
+      setBusy(true);
+      await job();
+      await load();
+    } catch (err: any) {
+      setError(err.response?.data?.error || err.response?.data?.detail || "That didn't go through. Try again.");
+    } finally {
+      setBusy(false);
     }
   };
+  const onItem = (id: number, status: "PREPARING" | "READY") => void run(() => setItem(id, status));
+  const onStartAll = (o: KitchenOrder) => void run(async () => { for (const i of o.items.filter(x => x.status === "PENDING")) await setItem(i.id, "PREPARING"); });
 
-  socket.onerror = (error) => {
-    console.error("Kitchen WebSocket error:", error);
-  };
-
-  socket.onclose = () => {
-    console.log("Kitchen WebSocket disconnected");
-  };
-
-  return () => {
-    socket.close();
-  };
-}, []);
-
-  const getStatusStyle = (status: string) => {
-    switch (status) {
-      case "PENDING":
-        return "bg-surface-2 text-ink";
-      case "PREPARING":
-        return "bg-brand/20 text-aqua";
-      case "READY":
-        return "bg-ok/15 text-ok";
-      case "SERVED":
-        return "bg-info/15 text-info";
-      case "COMPLETED":
-        return "bg-violet/15 text-violet";
-      default:
-        return "bg-surface-2 text-ink";
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="p-8 text-center">
-        Loading kitchen orders...
-      </div>
-    );
-  }
+  const cooking = orders.filter(isLive);
+  const ready = orders.filter(isReady);
+  const done = orders.filter(isDone);
+  const listed = filter === "ALL" ? orders : filter === "COOKING" ? cooking : filter === "READY" ? ready : done;
+  const fullName = me ? `${me.first_name} ${me.last_name}`.trim() || me.username : "";
+  const nav = "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium";
+  const card = (o: KitchenOrder) => <KitchenOrderCard key={o.id} order={o} busy={busy} onItem={onItem} onStartAll={onStartAll} />;
 
   return (
-    <div className="min-h-screen p-6">
-      <div className="mx-auto max-w-6xl">
-
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h1 className="flex items-center gap-2 text-3xl font-bold text-ink">
-              <ChefHat />
-              Kitchen Dashboard
-            </h1>
-            <p className="mt-2 text-ink-muted">
-              Prepare and update each order item independently.
-            </p>
-          </div>
-
-          <button
-            onClick={fetchOrders}
-            className="flex items-center gap-2 rounded-lg bg-surface px-4 py-2 shadow hover:bg-surface-2"
-          >
-            <RefreshCw size={17} />
-            Refresh
+    <div className="staff-shell min-h-screen md:flex">
+      <nav aria-label="Kitchen" className="flex gap-1 overflow-x-auto border-b border-line bg-surface p-3 md:sticky md:top-0 md:h-screen md:w-56 md:shrink-0 md:flex-col md:border-b-0 md:border-r">
+        <p className="hidden items-center gap-2 px-3 pb-4 pt-2 font-display text-lg font-semibold md:flex"><ChefHat size={20} />Kitchen</p>
+        {PAGES.map(({ id, label, icon: Icon }) => (
+          <button key={id} onClick={() => setPage(id)} aria-current={page === id ? "page" : undefined}
+            className={`${nav} ${page === id ? "bg-brand text-white" : "text-ink-muted hover:bg-surface-2"}`}>
+            <Icon size={18} />{label}
           </button>
-        </div>
-
-        {error && (
-          <div className="mb-4 rounded-lg bg-danger/15 p-4 text-danger">
-            {error}
-          </div>
+        ))}
+        {me && (
+          <button onClick={() => setPage("profile")} className="flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-surface-2 md:mt-auto md:border-t md:border-line md:pt-3">
+            {me.profile_image
+              ? <img src={me.profile_image} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+              : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-3 font-semibold">{fullName[0].toUpperCase()}</span>}
+            <span className="min-w-0">
+              <span className="block max-w-32 truncate text-sm font-semibold">{fullName}</span>
+              <span className="block text-xs text-ink-muted">Kitchen</span>
+            </span>
+          </button>
         )}
+        <button onClick={() => void logout().finally(() => navigate("/login", { replace: true }))} className={`${nav} text-danger hover:bg-danger/15 ${me ? "" : "md:mt-auto"}`}>
+          <LogOut size={18} />Log out
+        </button>
+      </nav>
 
-        {orders.length === 0 ? (
-          <div className="rounded-xl bg-surface p-10 text-center shadow">
-            <ChefHat
-              className="mx-auto mb-3 text-ink-faint"
-              size={40}
-            />
-            <h2 className="text-xl font-semibold">
-              No kitchen orders
-            </h2>
-            <p className="mt-2 text-ink-muted">
-              Verified orders will appear here.
-            </p>
+      <main className="min-w-0 flex-1 p-4 md:p-6">
+        <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-semibold">{PAGES.find(p => p.id === page)!.label}</h1>
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            <span className={live ? "text-ok" : "text-warn"}>{live ? "Live" : "Reconnecting…"}</span>
+            <button onClick={() => void load()} aria-label="Refresh" className="rounded-lg bg-surface-3 p-2"><RefreshCw size={16} /></button>
           </div>
-        ) : (
-          <div className="grid gap-5 md:grid-cols-2">
-            {orders.map((order) => (
-              <div
-                key={order.id}
-                className="rounded-xl bg-surface p-5 shadow"
-              >
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-lg font-bold">
-                    Kitchen Order #{order.id}
-                  </h2>
+        </header>
+        {error && <p role="alert" className="mb-4 rounded-lg bg-danger/15 p-3 text-sm text-danger">{error}</p>}
 
-                  <span
-                    className={`rounded-full px-3 py-1 text-sm font-semibold ${getStatusStyle(
-                      order.status
-                    )}`}
-                  >
-                    {order.status}
-                  </span>
-                </div>
-
-                <p className="mb-3 flex items-center gap-2 text-sm text-ink-muted">
-                  <Clock size={15} />
-                  {new Date(order.received_at).toLocaleString()}
-                </p>
-
-                <div className="space-y-4 border-t pt-4">
-                  {order.items?.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-lg border p-4"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="font-semibold text-ink">
-                            {item.menu_item_name}
-                          </p>
-
-                          <p className="text-sm text-ink-muted">
-                            Quantity: {item.quantity}
-                          </p>
-
-                          {item.notes && (
-                            <p className="mt-1 text-sm text-aqua">
-                              Note: {item.notes}
-                            </p>
-                          )}
-                        </div>
-
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(
-                            item.status
-                          )}`}
-                        >
-                          {item.status}
-                        </span>
-                      </div>
-
-                      <div className="mt-3">
-                        {item.status === "PENDING" && (
-                          <button
-                            onClick={() =>
-                              updateItemStatus(item.id, "PREPARING")
-                            }
-                            disabled={updatingId !== null}
-                            className="w-full rounded-lg bg-brand py-2 font-semibold text-white hover:bg-brand disabled:opacity-50"
-                          >
-                            {updatingId === item.id
-                              ? "Updating..."
-                              : "Start Preparing"}
-                          </button>
-                        )}
-
-                        {item.status === "PREPARING" && (
-                          <button
-                            onClick={() =>
-                              updateItemStatus(item.id, "READY")
-                            }
-                            disabled={updatingId !== null}
-                            className="w-full rounded-lg bg-ok-solid py-2 font-semibold text-white hover:bg-ok-solid/85 disabled:opacity-50"
-                          >
-                            {updatingId === item.id
-                              ? "Updating..."
-                              : "Mark as Ready"}
-                          </button>
-                        )}
-
-                        {item.status === "READY" && (
-                          <p className="text-center text-sm font-semibold text-ok">
-                            Ready for waiter
-                          </p>
-                        )}
-
-                        {item.status === "SERVED" && (
-                          <p className="text-center text-sm font-semibold text-info">
-                            Served to customer
-                          </p>
-                        )}
-
-                        {item.status === "COMPLETED" && (
-                          <p className="text-center text-sm font-semibold text-violet">
-                            Completed
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-4 border-t pt-3 text-sm text-ink-muted">
-                  {order.items?.filter(
-                    (item) => item.status === "READY"
-                  ).length || 0}{" "}
-                  ready ·{" "}
-                  {order.items?.filter(
-                    (item) => item.status === "PREPARING"
-                  ).length || 0}{" "}
-                  preparing ·{" "}
-                  {order.items?.filter(
-                    (item) => item.status === "COMPLETED"
-                  ).length || 0}{" "}
-                  completed
-                </div>
+        {page === "overview" && (
+          <>
+            <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
+              {[["To cook", cooking.length], ["Ready to serve", ready.length], ["Completed", done.length], ["Items waiting", cooking.reduce((n, o) => n + o.items.filter(i => i.status === "PENDING").length, 0)]].map(([label, n]) => (
+                <div key={label} className="rounded-xl border border-line bg-surface p-4"><p className="text-2xl font-semibold">{n}</p><p className="text-sm text-ink-muted">{label}</p></div>
+              ))}
+            </div>
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-lg font-semibold">Verified orders</h2>
+                <span className="rounded-full bg-brand/10 px-3 py-1 text-sm font-medium text-brand">
+                  Today
+                </span>
               </div>
-            ))}
-          </div>
+            <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">{cooking.map(card)}</div>
+            {!cooking.length && <p className="rounded-xl bg-surface p-8 text-center text-ink-muted">No verified orders waiting. New ones appear here as soon as staff verify them.</p>}
+          </>
         )}
-      </div>
+        {page === "orders" && (
+          <>
+            <div className="mb-4 flex flex-wrap gap-2">
+              {FILTERS.map(f => (
+                <button key={f} onClick={() => setFilter(f)} className={`rounded-full px-4 py-1.5 text-sm ${filter === f ? "bg-brand text-white" : "bg-surface-2 text-ink-muted"}`}>
+                  {f[0] + f.slice(1).toLowerCase()} ({f === "ALL" ? orders.length : f === "COOKING" ? cooking.length : f === "READY" ? ready.length : done.length})
+                </button>
+              ))}
+            </div>
+            <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">{listed.map(card)}</div>
+            {!listed.length && <p className="text-ink-muted">No orders here.</p>}
+          </>
+        )}
+        {page === "profile" && <Profile base={BASE} onSaved={setMe} />}
+        {page === "password" && <ChangePassword />}
+      </main>
     </div>
   );
 }

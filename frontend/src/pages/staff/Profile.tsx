@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import api from "../../services/api";
+import { PasswordForm } from "./Settings";
 
 interface Me {
   username: string; first_name: string; last_name: string; email: string; phone: string; role: string;
@@ -13,8 +14,7 @@ const input = "w-full rounded-lg border border-line px-3 py-2 text-sm";
 const button = "rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover";
 const multipart = { headers: { "Content-Type": "multipart/form-data" } };
 
-export default function Profile({ onSaved }: { onSaved: (me: Me) => void }) {
-  const [me, setMe] = useState<Me | null>(null);
+export default function Profile({ onSaved, base = '${base}/', password }: { onSaved: (me: Me) => void; base?: string; password?: boolean }) {  const [me, setMe] = useState<Me | null>(null);
   const [message, setMessage] = useState("");
 
   const failed = (err: any) => {
@@ -22,7 +22,7 @@ export default function Profile({ onSaved }: { onSaved: (me: Me) => void }) {
     setMessage(data?.detail || (data && Object.values(data).flat().join(" ")) || "Something went wrong. Try again.");
   };
 
-  useEffect(() => { api.get("/accounts/me/").then(r => setMe(r.data)).catch(failed); }, []);
+  useEffect(() => { api.get(`${base}/`).then(r => setMe(r.data)).catch(failed); }, []);
 
   const send = async (event: FormEvent<HTMLFormElement>, method: "post" | "patch", url: string, done: string) => {
     event.preventDefault();
@@ -41,7 +41,7 @@ export default function Profile({ onSaved }: { onSaved: (me: Me) => void }) {
 
   const download = async (id: number, title: string) => {
     try {
-      const response = await api.get(`/accounts/me/documents/${id}/`, { responseType: "blob" });
+      const response = await api.get(`${base}/documents/${id}/`, { responseType: "blob" });
       const name = /filename="?([^";]+)/.exec(response.headers["content-disposition"] || "")?.[1];
       const link = document.createElement("a");
       link.href = URL.createObjectURL(response.data);
@@ -56,7 +56,7 @@ export default function Profile({ onSaved }: { onSaved: (me: Me) => void }) {
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       {message && <p role="status" className="rounded-lg bg-surface-2 p-3 text-sm lg:col-span-2">{message}</p>}
-      <form className={`${box} space-y-3`} onSubmit={e => send(e, "patch", "/accounts/me/", "Profile saved.")}>
+      <form className={`${box} space-y-3`} onSubmit={e => send(e, "patch", `${base}/`, "Profile saved.")}>
         <div className="flex items-center gap-4">
           {me.profile_image
             ? <img src={me.profile_image} alt="Your profile" className="h-16 w-16 rounded-full object-cover" />
@@ -83,7 +83,7 @@ export default function Profile({ onSaved }: { onSaved: (me: Me) => void }) {
             </div>
           ))}
           {!me.documents.length && <p className="text-sm text-ink-muted">No documents yet.</p>}
-          <form className="mt-3 space-y-2" onSubmit={e => send(e, "post", "/accounts/me/documents/", "Document uploaded.")}>
+          <form className="mt-3 space-y-2" onSubmit={e => send(e, "post", `${base}/documents/`, "Document uploaded.")}>
             <input name="title" required placeholder="e.g. Citizenship, certificate" aria-label="Document title" className={input} />
             <input name="file" type="file" required accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" aria-label="Document file" className={input} />
             <button className={button}>Upload document</button>
@@ -101,6 +101,7 @@ export default function Profile({ onSaved }: { onSaved: (me: Me) => void }) {
             ))}
           </div>
         </section>
+        {password && <PasswordForm />}
       </div>
     </div>
   );

@@ -45,7 +45,7 @@ export default function StaffOrders() {
 
   const load = useCallback(async () => {
     try {
-      const [orderResponse, floorResponse] = await Promise.all([api.get("/orders/list/"), api.get("/table/staff/floor/", { params: { date } })]);
+      const [orderResponse, floorResponse] = await Promise.all([api.get("/orders/list/"), api.get("/sdashboard/floor/", { params: { date } })]);
       setOrders(orderResponse.data);
       setFloor(floorResponse.data);
       setError("");
@@ -65,7 +65,7 @@ export default function StaffOrders() {
 
   // Name and photo for the sidebar
   useEffect(() => {
-    api.get("/accounts/me/").then(r => setMe(r.data)).catch(() => {});
+    api.get("/sdashboard/me/").then(r => setMe(r.data)).catch(() => {});
   }, []);
   const fullName = me ? `${me.first_name} ${me.last_name}`.trim() || me.username : "";
 
@@ -118,7 +118,7 @@ export default function StaffOrders() {
     }
   };
   const act = (id: number, action: "verify" | "serve") => void post(id, `/orders/${id}/${action}/`);
-  const attend = (id: number) => void post(id, `/table/staff/calls/${id}/resolve/`);
+  const attend = (id: number) => void post(id, `/sdashboard/calls//${id}/resolve/`);
   const changeSettings = (value: AlertSettings) => { setSettings(value); saveSettings(value); };
 
   const listed = orders.filter(o => (filter === "ALL" || o.status === filter) &&

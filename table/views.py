@@ -7,10 +7,10 @@ from channels.layers import get_channel_layer
 from asgiref.sync import async_to_sync
 
 from .models import DinningTable
-from .serializers import (
-    DinningTableSerializer,
-    PublicTableSerializer,
-)
+from .serializers import DinningTableSerializer, PublicTableSerializer
+
+from sdashboard.models import WaiterCall
+from sdashboard.realtime import notify_waiters
 from accounts.permissions import IsAdminOrManager
 
 
@@ -51,15 +51,15 @@ class CallWaiterView(APIView):
         if not table:
             return Response({"detail": "Invalid or inactive table QR code."}, status=status.HTTP_404_NOT_FOUND)
 
-        channel_layer = get_channel_layer()
-        if channel_layer:
-            async_to_sync(channel_layer.group_send)(
-                "waiters",
-                {
-                    "type": "waiter_call",
-                    "table_number": table.table_number,
-                    "message": f"A customer at table {table.table_number} needs assistance.",
-                },
-            )
+        
+        call = WaiterCall.objects.filter(table=table, resolved_at__isnull=True).first()
+        if not call:
+            call = WaiterCall.objects.create(table=table)
+        notify_waiters({
+            "type": "waiter_call",
+            "call_id": call.id,
+            "table_number": table.table_number,
+            "message": f"Calling from table {table.table_number}.",
+        })
 
         return Response({"detail": "A waiter has been notified."}, status=status.HTTP_200_OK)

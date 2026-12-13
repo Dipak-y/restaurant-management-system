@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import api from "../../services/api";
 import { BUZZ, TONES, playAlert, unlockSound, type AlertSettings } from "./alerts";
 
-function PasswordForm() {
+export function PasswordForm() {
   const [message, setMessage] = useState({ text: "", ok: false });
   const [saving, setSaving] = useState(false);
   const input = "w-full rounded-lg border border-line px-3 py-2 text-sm";
