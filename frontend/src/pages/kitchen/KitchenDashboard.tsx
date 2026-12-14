@@ -7,6 +7,7 @@ import Profile from "../staff/Profile";
 import KitchenOrderCard, { isDone, isLive, isReady, type KitchenOrder } from "./KitchenOrderCard";
 import {ChangePassword} from "./ChangePassword";
 
+
 const PAGES = [
   { id: "overview", label: "Overview", icon: LayoutGrid },
   { id: "orders", label: "Orders", icon: ClipboardList },

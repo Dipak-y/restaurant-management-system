@@ -1,7 +1,7 @@
-"""Kitchen dashboard API. Profile and documents reuse the staff code, with kitchen-only access."""
 from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from django.utils import timezone
 
 from accounts.permissions import IsKitchen
 from kitchen.models import KitchenOrder
@@ -22,12 +22,13 @@ class OrderSerializer(KitchenOrderSerializer):
 
 
 class OrdersView(APIView):
-    """Verified orders for the kitchen: still cooking, ready, and the latest completed ones."""
     permission_classes = [IsKitchen]
-
+    today = timezone.localdate()
     def get(self, request):
         orders = (
             KitchenOrder.objects.exclude(status="PENDING")
+            .exclude(status="PENDING")
+            .filter(received_at__date=self.today)
             .select_related("order", "order__table")
             .prefetch_related("items__order_item__menu_item")
         )
