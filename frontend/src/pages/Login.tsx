@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { LoaderCircle, LockKeyhole, User } from "lucide-react";
 import { useAuth } from  "../context/AuthContext";
 import CoffeeCup, { BeanMark } from "../components/CoffeeCup";
+import { px } from "framer-motion";
 
 export default function Login() {
   const { login, logout } = useAuth();
@@ -54,26 +55,28 @@ export default function Login() {
   const field = "flex items-center gap-3 rounded-xl border border-line bg-surface-2 px-4 focus-within:border-aqua focus-within:ring-2 focus-within:ring-aqua/30";
 
   return (
-    <main className="grid min-h-screen lg:grid-cols-2">
-      <section className="flex items-center justify-center px-5 py-12 sm:px-10">
-        <div className="w-full max-w-md">
+    <main className=" relative flex min-h-screen items-center justify-center px-5 py-12">
+       <video autoPlay loop muted playsInline className="absolute inset-0 h-full w-full object-cover">
+    <source src="/videos/intro.mp4" type="video/mp4" />
+    </video>
+     <div className="absolute inset-0 bg-black/60" />
+        <section className="relative flex w-full items-center justify-center ">
+          <div className="w-full max-w-md">
           <div className="mb-10 flex items-center gap-3">
-            <span className="glow-ring flex h-11 w-11 items-center justify-center rounded-xl bg-surface-2">
-              <BeanMark size={26} />
-            </span>
-            <span className="font-display text-lg font-semibold">Brew &amp; Bean</span>
           </div>
+          {/* <div className="absolute left-8 top-18 z-20 sm:left-10 sm:top-8">
+            <img src="/images/logo.png" alt="Restaurant Logo" className="h-24 w-auto object-contain sm:h-16"></img>
+            </div> */}
 
-          <h1 className="text-4xl font-semibold tracking-tight">Welcome back</h1>
-          <p className="mt-2 text-ink-muted">
-            Sign in to manage orders, tables and your kitchen.
-          </p>
-
+            <div className="absolute left-0 top-0 z-30 p-4 sm:p-6">
+            <img
+              src="/images/logo.png"
+              alt="Restaurant Logo"
+              className="h-20 w-auto object-contain -translate-y-12"
+            />
+          </div>
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
             <div>
-              <label htmlFor="username" className="mb-2 block text-sm font-medium text-ink">
-                Username
-              </label>
               <div className={field}>
                 <User size={18} className="text-ink-faint" aria-hidden="true" />
                 <input
@@ -82,7 +85,7 @@ export default function Login() {
                   autoComplete="username"
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
-                  placeholder="Enter your username"
+                  placeholder="Username"
                   required
                   className="min-h-12 w-full bg-transparent py-3 outline-none"
                 />
@@ -90,9 +93,6 @@ export default function Login() {
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-2 block text-sm font-medium text-ink">
-                Password
-              </label>
               <div className={field}>
                 <LockKeyhole size={18} className="text-ink-faint" aria-hidden="true" />
                 <input
@@ -101,7 +101,7 @@ export default function Login() {
                   autoComplete="current-password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  placeholder="Enter your password"
+                  placeholder="Password"
                   required
                   className="min-h-12 w-full bg-transparent py-3 outline-none"
                 />
@@ -125,16 +125,6 @@ export default function Login() {
           </form>
         </div>
       </section>
-
-      <aside className="relative hidden items-center justify-center overflow-hidden border-l border-line bg-gradient-to-br from-surface to-canvas lg:flex">
-        <CoffeeCup className="w-[min(32rem,78%)]" />
-        <div className="absolute inset-x-12 bottom-12">
-          <p className="font-display text-3xl font-semibold">Every order, perfectly timed.</p>
-          <p className="mt-2 max-w-sm text-ink-muted">
-            From the QR code on the table to the kitchen pass, one calm dashboard keeps service flowing.
-          </p>
-        </div>
-      </aside>
     </main>
   );
 }
