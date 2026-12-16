@@ -1,3 +1,4 @@
+import "./AdminGlass.css";
 import { useEffect, useId, useState } from "react";
 import MenuManager from "./MenuManager";
 import OrdersManager from "./OrdersManager";
@@ -11,32 +12,38 @@ import AttendanceManager from "./AttendanceManager";
 import {
   Award,
   Armchair,
+  BadgeCheck,
   Bell,
+  BellRing,
   CalendarCheck,
   ChartNoAxesCombined,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
+  CircleX,
+  ConciergeBell,
+  CookingPot,
   Clock3,
   FileText,
   LayoutDashboard,
   LogOut,
-  Megaphone,
   Menu,
-  Plus,
   QrCode,
   ReceiptText,
   RefreshCw,
   Settings,
   ShoppingBag,
+  Soup,
   TrendingUp,
   Users,
   Utensils,
+  UtensilsCrossed,
   X,
 } from "lucide-react";
 import api from "../../services/api";
 import { lastSevenDays } from "../../utils/week";
+
 
 /* ---------- Small dependency-free SVG charts ---------- */
 function curve(points: [number, number][]) {
@@ -155,7 +162,7 @@ interface DashboardOrder {
 }
 interface Reservation { id: number; customer_name: string; reservation_date: string; reservation_time: string; number_of_guests: number; table_number?: string; status: string }
 
-interface OverviewProps {
+interface Props {
   stats: DashboardStats | null; sales: { date: string; revenue: number | string }[]; orders: DashboardOrder[];
   loading: boolean; error: string; onNavigate: (page: string) => void;
 }
@@ -168,6 +175,12 @@ const STATUS: Record<string, string> = {
   CANCELLED: "bg-danger/15 text-danger", CONFIRMED: "bg-ok/15 text-ok",
 };
 
+// Real icons for each order status (no hand-drawn shapes)
+const STATUS_ICON: Record<string, typeof Utensils> = {
+  PENDING: Clock3, VERIFIED: BadgeCheck, PREPARING: CookingPot, READY: BellRing,
+  SERVED: UtensilsCrossed, COMPLETED: CheckCircle2, CANCELLED: CircleX,
+};
+
 function change(today: number, yesterday: number) {
   if (!yesterday) return null;
   return Math.round(((today - yesterday) / yesterday) * 100);
@@ -177,7 +190,7 @@ function StatCard({ title, value, note, tint, color, icon: Icon, series, delta, 
   title: string; value: string | number; note: string; tint: string; color: string; icon: typeof ShoppingBag; series?: number[]; delta?: number | null; share?: number;
 }) {
   return (
-    <div className={`rounded-2xl border p-5 shadow-lg ${tint}`}>
+    <div className={`chulo-glass rounded-2xl p-5 ${tint}`}>
       <div className="flex items-center gap-3">
         <span className="grid h-11 w-11 place-items-center rounded-full bg-white/10" style={{ color }}><Icon size={21} /></span>
         <p className="text-sm font-medium text-ink-muted">{title}</p>
@@ -196,7 +209,7 @@ function StatCard({ title, value, note, tint, color, icon: Icon, series, delta, 
   );
 }
 
-function OverviewPanel({ stats, sales, orders, loading, error, onNavigate }: OverviewProps) {
+function OverviewPanel({ stats, sales, orders, loading, error, onNavigate }: Props) {
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [topDate, setTopDate] = useState(() => dayKey(new Date()));
   const [ticker, setTicker] = useState(0);
@@ -252,7 +265,7 @@ function OverviewPanel({ stats, sales, orders, loading, error, onNavigate }: Ove
   const role = (sessionStorage.getItem("role") || "Admin").toLowerCase().replace(/^./, c => c.toUpperCase());
   const clock = (t: string) => new Date(`2000-01-01T${t}`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const actions = [
-    { label: "Add menu item", icon: Plus, page: "Menu Manager" }, { label: "View orders", icon: ReceiptText, page: "Orders" },
+    { label: "Add menu item", icon: UtensilsCrossed, page: "Menu Manager" }, { label: "View orders", icon: ReceiptText, page: "Orders" },
     { label: "Tables & QR", icon: QrCode, page: "Tables & QR Generator" }, { label: "Staff", icon: Users, page: "Staff Management" },
     { label: "Reservations", icon: CalendarCheck, page: "Reservations" }, { label: "Reports", icon: FileText, page: "Reports" },
   ];
@@ -264,7 +277,7 @@ function OverviewPanel({ stats, sales, orders, loading, error, onNavigate }: Ove
 
       {/* Live ticker */}
       <div className="chulo-glass flex items-center gap-3 rounded-2xl p-2 pr-4">
-        <span className="flex shrink-0 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white"><Megaphone size={16} />Latest order</span>
+        <span className="flex shrink-0 items-center gap-2 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white"><ConciergeBell size={16} />Latest order</span>
         <p className="min-w-0 flex-1 truncate text-sm">
           {headline
             ? <>Table {headline.table_number ?? "-"}, {headline.items.reduce((n, i) => n + Number(i.quantity || 0), 0)} items, {new Date(headline.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} <span className={`ml-2 rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS[headline.status] ?? "bg-surface-2"}`}>{headline.status}</span></>
@@ -276,18 +289,21 @@ function OverviewPanel({ stats, sales, orders, loading, error, onNavigate }: Ove
 
       {/* Hero + greeting */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_21rem]">
-        <section className="relative overflow-hidden rounded-2xl border border-brand/30 p-6 md:p-8" style={{ background: "linear-gradient(115deg, #22100a 0%, #4a210f 55%, #6e3014 100%)" }}>
-          <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-24 w-full opacity-25" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 100 L60 40 L110 78 L190 14 L260 70 L320 32 L400 84 L400 100 Z" fill="#f2a05a" />
-          </svg>
+        <section className="chulo-glass relative overflow-hidden rounded-2xl p-6 md:p-8" style={{ background: "linear-gradient(115deg, #22100a 0%, #4a210f 55%, #6e3014 100%)" }}>
+          <UtensilsCrossed aria-hidden="true" size={150} strokeWidth={1.2} className="pointer-events-none absolute -bottom-6 left-[44%] text-white/[0.07]" />
+          <Soup aria-hidden="true" size={110} strokeWidth={1.2} className="pointer-events-none absolute -top-4 left-[30%] text-white/[0.06]" />
           <div className="relative flex flex-wrap items-center justify-between gap-6">
             <div className="max-w-md">
               <p className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-aqua">Restaurant management</p>
               <h2 className="font-display text-4xl font-semibold leading-tight">Chulo &amp; Co.</h2>
               <p className="mt-2 text-ink-muted">Orders, tables and kitchen in one place.</p>
               <div className="mt-5 flex flex-wrap gap-2 text-sm">
-                {[`${stats?.active_tables ?? 0} active tables`, `${stats?.total_menu_items ?? 0} menu items`, `${stats?.pending_orders ?? 0} waiting`].map(t => (
-                  <span key={t} className="rounded-full bg-black/25 px-3 py-1.5 backdrop-blur">{t}</span>
+                {[
+                  { text: `${stats?.active_tables ?? 0} active tables`, icon: Armchair },
+                  { text: `${stats?.total_menu_items ?? 0} menu items`, icon: UtensilsCrossed },
+                  { text: `${stats?.pending_orders ?? 0} waiting`, icon: Clock3 },
+                ].map(({ text, icon: Icon }) => (
+                  <span key={text} className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 backdrop-blur"><Icon size={14} />{text}</span>
                 ))}
               </div>
             </div>
@@ -363,7 +379,7 @@ function OverviewPanel({ stats, sales, orders, loading, error, onNavigate }: Ove
           <ul className="mt-4 space-y-4">
             {recent.slice(0, 6).map((o, i) => (
               <li key={o.id ?? i} className="flex items-start gap-3">
-                <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full ${STATUS[o.status] ?? "bg-surface-2"}`}><Utensils size={16} /></span>
+                <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full ${STATUS[o.status] ?? "bg-surface-2"}`}>{(() => { const Icon = STATUS_ICON[o.status] ?? Utensils; return <Icon size={16} />; })()}</span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">Table {o.table_number ?? "-"}, {o.items.length} {o.items.length === 1 ? "item" : "items"}</p>
                   <p className="text-xs text-ink-muted">{o.status.toLowerCase()}</p>
@@ -402,7 +418,7 @@ function OverviewPanel({ stats, sales, orders, loading, error, onNavigate }: Ove
           <h3 className="font-semibold">Quick actions</h3>
           <div className="mt-4 grid grid-cols-3 gap-3">
             {actions.map(({ label, icon: Icon, page }) => (
-              <button key={label} onClick={() => onNavigate(page)} className="flex flex-col items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-2 py-4 text-center text-xs font-medium transition hover:border-brand/60 hover:bg-brand/10">
+              <button key={label} onClick={() => onNavigate(page)} className="flex flex-col items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-2 py-4 text-center text-xs font-medium shadow-[inset_0_1px_0_rgb(255_255_255/0.2)] backdrop-blur transition hover:border-brand/60 hover:bg-brand/15">
                 <span className="grid h-10 w-10 place-items-center rounded-full bg-brand/15 text-aqua"><Icon size={18} /></span>{label}
               </button>
             ))}
@@ -443,7 +459,6 @@ export default function AdminDashboard() {
   const [error, setError] = useState("");
   const [sales, setSales] = useState<{ date: string; revenue: number | string }[]>([]);
   const [orders, setOrders] = useState<DashboardOrder[]>([]);
-
   useEffect(() => {
     api
       .get("dashboard/sales/")
@@ -466,62 +481,79 @@ export default function AdminDashboard() {
     fetchOrders();
   }, []);
 
-  const fetchStats = async () => {
+  
+const fetchStats = async () => {
+  try {
+    console.log("Fetching admin dashboard statistics...");
+
+    const response = await api.get("dashboard/overview/");
+
+    console.log("Dashboard API response:", response.data);
+
+    setStats(response.data);
+    setError("");
+    void fetchOrders();
+  } catch (err: any) {
+    console.error("Dashboard API failed:", err.response?.status, err.response?.data);
+
+    setError(
+      err.response?.data?.detail ||
+      "Unable to load dashboard statistics."
+    );
+  } finally {
+    setLoading(false);
+  }
+};
+
+useEffect(() => {
+  fetchStats();
+}, []);
+
+
+useEffect(() => {
+  const token = sessionStorage.getItem("access_token");
+
+  if (!token) {
+    console.error("No access token found.");
+    return;
+  }
+
+  const socket = new WebSocket(
+    `ws://127.0.0.1:8000/ws/orders/?token=${encodeURIComponent(token)}`
+  );
+
+  socket.onopen = () => {
+    console.log("Admin WebSocket connected");
+  };
+
+  socket.onmessage = (event) => {
     try {
-      const response = await api.get("dashboard/overview/");
-      setStats(response.data);
-      setError("");
-      void fetchOrders();
-    } catch (err: any) {
-      console.error("Dashboard API failed:", err.response?.status, err.response?.data);
-      setError(err.response?.data?.detail || "Unable to load dashboard statistics.");
-    } finally {
-      setLoading(false);
+      const data = JSON.parse(event.data);
+      console.log("Admin received:", data);
+
+      if (
+        data.type === "new_order" ||
+        data.type === "order_updated"
+      ) {
+        fetchStats();
+      }
+    } catch (error) {
+      console.error("Invalid WebSocket message:", error);
     }
   };
 
-  useEffect(() => {
-    fetchStats();
-  }, []);
+  socket.onerror = (error) => {
+    console.error("Admin WebSocket error:", error);
+  };
 
-  useEffect(() => {
-    const token = sessionStorage.getItem("access_token");
+  socket.onclose = () => {
+    console.log("Admin WebSocket disconnected");
+  };
 
-    if (!token) {
-      console.error("No access token found.");
-      return;
-    }
+  return () => socket.close();
+}, []);
 
-    const socket = new WebSocket(
-      `ws://127.0.0.1:8000/ws/orders/?token=${encodeURIComponent(token)}`
-    );
 
-    socket.onopen = () => {
-      console.log("Admin WebSocket connected");
-    };
-
-    socket.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-
-        if (data.type === "new_order" || data.type === "order_updated") {
-          fetchStats();
-        }
-      } catch (error) {
-        console.error("Invalid WebSocket message:", error);
-      }
-    };
-
-    socket.onerror = (error) => {
-      console.error("Admin WebSocket error:", error);
-    };
-
-    socket.onclose = () => {
-      console.log("Admin WebSocket disconnected");
-    };
-
-    return () => socket.close();
-  }, []);
 
   return (
     <div className="chulo-bg min-h-screen text-ink">

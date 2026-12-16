@@ -87,3 +87,18 @@
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+
+.logo-shine {
+  filter: drop-shadow(0 0 8px rgb(255 210 130 / 0.65));
+  animation: logo-glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes logo-glow {
+  from {
+    filter: drop-shadow(0 0 4px rgb(255 210 130 / 0.35));
+  }
+  to {
+    filter: drop-shadow(0 0 14px rgb(255 230 170 / 0.9));
+  }
+}

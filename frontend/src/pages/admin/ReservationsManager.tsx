@@ -116,7 +116,7 @@ function ReservationList() {
         <button
           onClick={fetchReservations}
           disabled={loading}
-          className="flex items-center gap-2 rounded-lg border bg-surface px-4 py-2 text-sm hover:bg-surface-2"
+          className="chulo-glass flex items-center gap-2 rounded-lg px-4 py-2 text-sm"
         >
           <RefreshCw size={16} />
           Refresh
@@ -134,10 +134,8 @@ function ReservationList() {
           <button
             key={status}
             onClick={() => setFilter(status)}
-            className={`rounded-xl border p-4 text-left ${
-              filter === status
-                ? "border-aqua bg-brand/10"
-                : "border-line bg-surface"
+            className={`chulo-glass rounded-xl p-4 text-left ${
+              filter === status ? "border-aqua bg-brand/15" : ""
             }`}
           >
             <p className="text-xs font-medium text-ink-muted">
@@ -149,11 +147,11 @@ function ReservationList() {
       </div>
 
       {loading ? (
-        <div className="rounded-xl bg-surface p-10 text-center text-ink-muted">
+        <div className="chulo-glass rounded-xl p-10 text-center text-ink-muted">
           Loading reservations...
         </div>
       ) : filteredReservations.length === 0 ? (
-        <div className="rounded-xl border bg-surface p-10 text-center text-ink-muted">
+        <div className="chulo-glass rounded-xl p-10 text-center text-ink-muted">
           No reservations found.
         </div>
       ) : (
@@ -161,7 +159,7 @@ function ReservationList() {
           {filteredReservations.map((reservation) => (
             <div
               key={reservation.id}
-              className="rounded-2xl border border-line bg-surface p-5 shadow-sm"
+              className="chulo-glass rounded-2xl p-5"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -209,7 +207,7 @@ function ReservationList() {
               </div>
 
               {reservation.special_requests && (
-                <div className="mt-4 rounded-lg bg-surface-2 p-3 text-sm">
+                <div className="mt-4 rounded-lg bg-white/10 p-3 text-sm">
                   <strong>Special requests:</strong>{" "}
                   {reservation.special_requests}
                 </div>
@@ -260,7 +258,7 @@ function ReservationList() {
                     onClick={() =>
                       updateStatus(reservation.id, "CANCELLED")
                     }
-                    className="rounded-lg border border-line px-4 py-2 text-sm font-medium text-ink-muted hover:bg-surface-2 disabled:opacity-50"
+                    className="rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-sm font-medium text-ink-muted hover:bg-white/10 disabled:opacity-50"
                   >
                     Cancel
                   </button>
@@ -417,7 +415,7 @@ export default function ReservationsManager() {
     `min-h-11 rounded-full px-5 text-sm font-medium transition-colors ${
       active
         ? "bg-aqua text-canvas"
-        : "border border-line text-ink-muted hover:border-aqua/50 hover:text-ink"
+        : "chulo-glass text-ink-muted hover:text-ink"
     }`;
   const action = "flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold text-white transition-colors disabled:opacity-50";
 
@@ -440,13 +438,13 @@ export default function ReservationsManager() {
             type="date"
             value={date}
             onChange={(event) => setDate(event.target.value || today())}
-            className="min-h-11 rounded-xl border border-line px-3 text-sm"
+            className="min-h-11 rounded-xl border border-white/15 bg-white/10 px-3 text-sm backdrop-blur"
           />
           <button
             onClick={() => load()}
             disabled={loading}
             aria-label="Refresh reservations"
-            className="flex min-h-11 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm hover:bg-surface-2"
+            className="chulo-glass flex min-h-11 items-center gap-2 rounded-full px-4 text-sm"
           >
             <RefreshCw size={16} aria-hidden="true" />
             Refresh
@@ -454,7 +452,7 @@ export default function ReservationsManager() {
         </div>
       </div>
 
-      <div role="tablist" className="mb-6 flex gap-6 border-b border-line">
+      <div role="tablist" className="mb-6 flex gap-6 border-b border-white/15">
         {([["map", "Table map"], ["list", "All reservations"]] as const).map(([id, text]) => (
           <button
             key={id}
@@ -481,12 +479,12 @@ export default function ReservationsManager() {
           )}
 
           {loading ? (
-            <div className="rounded-2xl border border-line bg-surface p-10 text-center text-ink-muted">
+            <div className="chulo-glass rounded-2xl p-10 text-center text-ink-muted">
               Loading tables and reservations...
             </div>
           ) : (
             <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
-              <section aria-label="Table map">
+              <section aria-label="Table map" className="chulo-glass rounded-2xl p-5">
                 <div className="mb-6 flex flex-wrap gap-3">
                   {sections.map((name) => (
                     <button key={name} onClick={() => setSection(name)} aria-pressed={section === name} className={pill(section === name)}>
@@ -496,7 +494,7 @@ export default function ReservationsManager() {
                 </div>
 
                 {visibleTables.length === 0 ? (
-                  <div className="rounded-2xl border border-line bg-surface p-10 text-center text-ink-muted">
+                  <div className="chulo-glass rounded-2xl p-10 text-center text-ink-muted">
                     No tables here yet. Add tables in Tables &amp; QR Generator.
                   </div>
                 ) : (
@@ -522,7 +520,7 @@ export default function ReservationsManager() {
               </section>
 
               <aside className="space-y-6">
-                <section className="rounded-2xl border border-line bg-surface p-5" aria-live="polite">
+                <section className="chulo-glass rounded-2xl p-5" aria-live="polite">
                   <h3 className="text-lg font-semibold">Reservation data</h3>
 
                   {activeRes ? (
@@ -561,7 +559,7 @@ export default function ReservationsManager() {
                               id="assign-table"
                               value={assignTo}
                               onChange={(event) => setAssignTo(event.target.value)}
-                              className="min-h-11 flex-1 rounded-xl border border-line px-3 text-sm"
+                              className="min-h-11 flex-1 rounded-xl border border-white/15 bg-white/10 px-3 text-sm backdrop-blur"
                             >
                               <option value="">Choose a table</option>
                               {freeTables.map((t) => (
@@ -601,7 +599,7 @@ export default function ReservationsManager() {
                           </button>
                         )}
                         {ACTIVE.includes(activeRes.status) && (
-                          <button disabled={busy} onClick={() => patch(activeRes.id, { status: "CANCELLED" }, "Unable to update reservation.")} className={`${action} border border-line !text-ink-muted hover:bg-surface-2`}>
+                          <button disabled={busy} onClick={() => patch(activeRes.id, { status: "CANCELLED" }, "Unable to update reservation.")} className={`${action} border border-white/20 bg-white/5 !text-ink-muted hover:bg-white/10`}>
                             Cancel
                           </button>
                         )}
@@ -618,7 +616,7 @@ export default function ReservationsManager() {
                 </section>
 
                 {unassigned.length > 0 && (
-                  <section className="rounded-2xl border border-line bg-surface p-5">
+                  <section className="chulo-glass rounded-2xl p-5">
                     <h3 className="text-lg font-semibold">Needs a table</h3>
                     <ul className="mt-3 space-y-2">
                       {unassigned.map((r) => (
@@ -626,7 +624,7 @@ export default function ReservationsManager() {
                           <button
                             onClick={() => pickReservation(r.id)}
                             className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border px-3 text-left text-sm ${
-                              activeRes?.id === r.id ? "border-aqua bg-aqua/10" : "border-line hover:bg-surface-2"
+                              activeRes?.id === r.id ? "border-aqua bg-aqua/10" : "border-white/15 bg-white/5 hover:bg-white/10"
                             }`}
                           >
                             <span className="font-medium">{r.customer_name}</span>
@@ -641,7 +639,7 @@ export default function ReservationsManager() {
                   </section>
                 )}
 
-                <section className="rounded-2xl border border-line bg-surface p-5">
+                <section className="chulo-glass rounded-2xl p-5">
                   <h3 className="text-lg font-semibold">Reservations this week</h3>
                   <p className="mt-2 font-display text-4xl font-semibold">{weekTotal}</p>
                   <p className="mb-5 text-sm text-ink-muted">Monday to Sunday, excluding rejected and cancelled.</p>

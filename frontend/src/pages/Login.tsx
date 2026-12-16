@@ -52,7 +52,7 @@ export default function Login() {
     }
   };
 
-  const field = "flex items-center gap-3 rounded-xl border border-line bg-surface-2 px-4 focus-within:border-aqua focus-within:ring-2 focus-within:ring-aqua/30";
+  const field = "flex items-center gap-3 rounded-xl border border-line bg-white px-4 focus-within:border-aqua focus-within:ring-2 focus-within:ring-aqua/30";
 
   return (
     <main className=" relative flex min-h-screen items-center justify-center px-5 py-12">
@@ -60,25 +60,24 @@ export default function Login() {
     <source src="/videos/intro.mp4" type="video/mp4" />
     </video>
      <div className="absolute inset-0 bg-black/60" />
+     <div className="logo-shine absolute left-4 top-4 z-30">
+       <img
+         src="/images/logo.png"
+         alt="Restaurant Logo"
+         className="h-24 w-auto object-contain"
+       />
+     </div>
         <section className="relative flex w-full items-center justify-center ">
-          <div className="w-full max-w-md">
+          <div className="w-full max-w-xs">
           <div className="mb-10 flex items-center gap-3">
           </div>
           {/* <div className="absolute left-8 top-18 z-20 sm:left-10 sm:top-8">
             <img src="/images/logo.png" alt="Restaurant Logo" className="h-24 w-auto object-contain sm:h-16"></img>
             </div> */}
-
-            <div className="absolute left-0 top-0 z-30 p-4 sm:p-6">
-            <img
-              src="/images/logo.png"
-              alt="Restaurant Logo"
-              className="h-20 w-auto object-contain -translate-y-12"
-            />
-          </div>
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
             <div>
-              <div className={field}>
-                <User size={18} className="text-ink-faint" aria-hidden="true" />
+              <div className={'${field} relative justify-center'}>
+                <User size={18} className="absolute left-10 text--500" aria-hidden="true" />
                 <input
                   id="username"
                   type="text"
@@ -87,14 +86,14 @@ export default function Login() {
                   onChange={(event) => setUsername(event.target.value)}
                   placeholder="Username"
                   required
-                  className="min-h-12 w-full bg-transparent py-3 outline-none"
+                  className="min-h-12 w-full bg-transparent py-3 text-center outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <div className={field}>
-                <LockKeyhole size={18} className="text-ink-faint" aria-hidden="true" />
+              <div className={'${field} relative justify-center'}>
+                <LockKeyhole size={18} className="absolute left-10 text-white-500" aria-hidden="true" />
                 <input
                   id="password"
                   type="password"
@@ -103,7 +102,7 @@ export default function Login() {
                   onChange={(event) => setPassword(event.target.value)}
                   placeholder="Password"
                   required
-                  className="min-h-12 w-full bg-transparent py-3 outline-none"
+                  className="min-h-12 w-full bg-transparent py-3 text-center outline-none"
                 />
               </div>
             </div>

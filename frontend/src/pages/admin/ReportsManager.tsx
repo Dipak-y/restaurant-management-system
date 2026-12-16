@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import {
   Download,
@@ -187,7 +186,7 @@ export default function ReportsManager() {
             <button
               onClick={fetchOrders}
               disabled={loading}
-              className="flex items-center gap-2 rounded-lg border px-4 py-2 text-sm hover:bg-surface-2 disabled:opacity-50"
+              className="chulo-glass flex items-center gap-2 rounded-lg px-4 py-2 text-sm disabled:opacity-50"
             >
               <RefreshCw
                 size={16}
@@ -209,7 +208,7 @@ export default function ReportsManager() {
       </div>
 
       {/* Report tabs */}
-      <div className="overflow-x-auto rounded-xl border bg-surface">
+      <div className="chulo-glass overflow-x-auto rounded-xl">
         <div className="flex min-w-max gap-1 p-2">
           {reportTabs.map((tab) => {
             const Icon = tab.icon;
@@ -222,7 +221,7 @@ export default function ReportsManager() {
                 className={`flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-medium transition ${
                   selected
                     ? "bg-brand text-white"
-                    : "text-ink-muted hover:bg-surface-2 hover:text-ink"
+                    : "text-ink-muted hover:bg-white/10 hover:text-ink"
                 }`}
               >
                 <Icon size={17} />
@@ -251,7 +250,7 @@ export default function ReportsManager() {
             <>
               {/* Summary cards */}
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <div className="rounded-xl border bg-surface p-5">
+                <div className="chulo-glass rounded-xl p-5">
                   <p className="text-sm text-ink-muted">
                     Filtered Orders
                   </p>
@@ -260,7 +259,7 @@ export default function ReportsManager() {
                   </h3>
                 </div>
 
-                <div className="rounded-xl border bg-surface p-5">
+                <div className="chulo-glass rounded-xl p-5">
                   <p className="text-sm text-ink-muted">
                     Completed Orders
                   </p>
@@ -269,7 +268,7 @@ export default function ReportsManager() {
                   </h3>
                 </div>
 
-                <div className="rounded-xl border bg-surface p-5">
+                <div className="chulo-glass rounded-xl p-5">
                   <p className="text-sm text-ink-muted">
                     Completed Order Value
                   </p>
@@ -283,7 +282,7 @@ export default function ReportsManager() {
               </div>
 
               {/* Filters */}
-              <div className="rounded-xl border bg-surface p-5">
+              <div className="chulo-glass rounded-xl p-5">
                 <h3 className="mb-4 font-semibold">
                   Filter Order Reports
                 </h3>
@@ -297,7 +296,7 @@ export default function ReportsManager() {
                       type="date"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
-                      className="w-full rounded-lg border px-3 py-2"
+                      className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur"
                     />
                   </div>
 
@@ -310,7 +309,7 @@ export default function ReportsManager() {
                       value={endDate}
                       min={startDate || undefined}
                       onChange={(e) => setEndDate(e.target.value)}
-                      className="w-full rounded-lg border px-3 py-2"
+                      className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur"
                     />
                   </div>
 
@@ -321,7 +320,7 @@ export default function ReportsManager() {
                     <select
                       value={status}
                       onChange={(e) => setStatus(e.target.value)}
-                      className="w-full rounded-lg border px-3 py-2"
+                      className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur"
                     >
                       <option value="ALL">All Statuses</option>
                       <option value="PENDING">Pending</option>
@@ -337,15 +336,15 @@ export default function ReportsManager() {
               </div>
 
               {/* Orders table */}
-              <div className="overflow-hidden rounded-xl border bg-surface">
-                <div className="flex items-center gap-2 border-b p-5">
+              <div className="chulo-glass overflow-hidden rounded-xl">
+                <div className="flex items-center gap-2 border-b border-white/10 p-5">
                   <FileText size={20} />
                   <h3 className="font-semibold">Order Details</h3>
                 </div>
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
-                    <thead className="bg-surface-2 text-ink-muted">
+                    <thead className="bg-white/5 text-ink-muted">
                       <tr>
                         <th className="p-4">Order</th>
                         <th className="p-4">Customer</th>
@@ -359,7 +358,7 @@ export default function ReportsManager() {
 
                     <tbody>
                       {filteredOrders.map((order) => (
-                        <tr key={order.id} className="border-t">
+                        <tr key={order.id} className="border-t border-white/10">
                           <td className="p-4 font-medium">
                             #{order.order_number.slice(0, 8)}
                           </td>
@@ -385,7 +384,7 @@ export default function ReportsManager() {
                           </td>
 
                           <td className="p-4">
-                            <span className="rounded-full bg-surface-2 px-2 py-1 text-xs font-medium">
+                            <span className="rounded-full bg-white/10 px-2 py-1 text-xs font-medium">
                               {order.status}
                             </span>
                           </td>
@@ -417,10 +416,10 @@ export default function ReportsManager() {
 
       {/* Other report sections */}
       {activeTab !== "orders" && (
-        <div className="rounded-xl border bg-surface p-6">
+        <div className="chulo-glass rounded-xl p-6">
           <div className="mb-5 flex items-center gap-3">
             {activeReport && (
-              <div className="rounded-lg bg-surface-2 p-3">
+              <div className="rounded-lg bg-white/10 p-3">
                 <activeReport.icon size={24} />
               </div>
             )}
@@ -435,7 +434,7 @@ export default function ReportsManager() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-dashed p-8 text-center">
+          <div className="rounded-lg border border-dashed border-white/20 p-8 text-center">
             <FileText
               size={32}
               className="mx-auto mb-3 text-ink-muted"
