@@ -22,24 +22,24 @@
         "service": "frontend"
       }
     },
-    {
-      "source": "/table/qr/(.*)",
-      "destination": {
-        "service": "app"
-      }
-    },
-    {
-      "source": "/table/([0-9]+)/",
-      "destination": {
-        "service": "app"
-      }
-    },
-    {
-      "source": "/table/",
-      "destination": {
-        "service": "app"
-      }
-    },
+      {
+    "source": "^/table/qr/(.*)$",
+    "destination": {
+      "service": "app"
+    }
+  },
+  {
+    "source": "^/table/([0-9]+)/$",
+    "destination": {
+      "service": "app"
+    }
+  },
+  {
+    "source": "^/table/$",
+    "destination": {
+      "service": "app"
+    }
+  },
     {
       "source": "/accounts/(.*)",
       "destination": {
