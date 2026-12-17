@@ -14,7 +14,7 @@ const input = "w-full rounded-lg border border-line px-3 py-2 text-sm";
 const button = "rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover";
 const multipart = { headers: { "Content-Type": "multipart/form-data" } };
 
-export default function Profile({ onSaved, base = '${base}/', password }: { onSaved: (me: Me) => void; base?: string; password?: boolean }) {  const [me, setMe] = useState<Me | null>(null);
+export default function Profile({ onSaved, base, password }: { onSaved: (me: Me) => void; base?: string; password?: boolean }) {  const [me, setMe] = useState<Me | null>(null);
   const [message, setMessage] = useState("");
 
   const failed = (err: any) => {

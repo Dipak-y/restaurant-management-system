@@ -71,25 +71,68 @@ export default function StaffOrders() {
 
   // Live updates, with automatic reconnect
   useEffect(() => {
-    let socket: WebSocket;
-    let retry = 0;
+    let socket: WebSocket | null = null;
+    let retryTimer: number | undefined;
     let closed = false;
+
     const connect = () => {
+      if (closed) return;
+
       const token = sessionStorage.getItem("access_token");
       if (!token) return;
-      const base = (api.defaults.baseURL || "").replace(/^http/, "ws");
-      socket = new WebSocket(`${base}/ws/orders/?token=${encodeURIComponent(token)}`);
-      socket.onopen = () => { setLive(true); void loadRef.current(); };
-      socket.onmessage = event => {
-        const data = JSON.parse(event.data);
-        if (data.type === "waiter_call" || (data.type === "new_order" && settingsRef.current.newOrders)) playAlert(settingsRef.current);
+
+      const base = (api.defaults.baseURL || window.location.origin)
+        .replace(/^http/, "ws");
+
+      socket = new WebSocket(
+        `${base}/ws/orders/?token=${encodeURIComponent(token)}`
+      );
+
+      socket.onopen = () => {
+        retryTimer = undefined;
+        setLive(true);
         void loadRef.current();
       };
-      socket.onclose = () => { setLive(false); if (!closed) retry = window.setTimeout(connect, 3000); };
+
+      socket.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+
+        if (
+          data.type === "waiter_call" ||
+          (data.type === "new_order" && settingsRef.current.newOrders)
+        ) {
+          playAlert(settingsRef.current);
+        }
+
+        void loadRef.current();
+      };
+
+      socket.onerror = () => {
+        socket?.close();
+      };
+
+      socket.onclose = () => {
+        setLive(false);
+
+        if (!closed) {
+          retryTimer = window.setTimeout(connect, 3000);
+        }
+      };
     };
+
     connect();
-    return () => { closed = true; window.clearTimeout(retry); socket?.close(); };
+
+    return () => {
+      closed = true;
+
+      if (retryTimer !== undefined) {
+        window.clearTimeout(retryTimer);
+      }
+
+      socket?.close();
+    };
   }, []);
+
 
   // Browsers block sound until the first tap
   useEffect(() => {
@@ -187,7 +230,7 @@ export default function StaffOrders() {
             {!listed.length && <p className="text-ink-muted">No orders match.</p>}
           </>
         )}
-        {page === "profile" && <Profile onSaved={setMe} />}
+        {page === "profile" && <Profile base="/sdashboard/me" onSaved={setMe} />}
         {page === "settings" && <Settings value={settings} onChange={changeSettings} />}
       </main>
     </div>
