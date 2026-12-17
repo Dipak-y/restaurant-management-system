@@ -101,16 +101,16 @@ function AccordionSection({
   children,
 }: AccordionSectionProps) {
   return (
-    <section className="bg-surface border border-line rounded-xl overflow-hidden">
+    <section className="chulo-glass overflow-hidden rounded-xl">
       <button
         type="button"
         onClick={() => onToggle(id)}
         aria-expanded={open}
         aria-controls={`settings-panel-${id}`}
         id={`settings-header-${id}`}
-        className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        className="w-full flex items-center gap-4 px-5 py-4 text-left hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-aqua"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-ink-muted">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/10 text-ink-muted">
           {icon}
         </span>
         <span className="flex-1 min-w-0">
@@ -134,7 +134,7 @@ function AccordionSection({
           id={`settings-panel-${id}`}
           role="region"
           aria-labelledby={`settings-header-${id}`}
-          className="border-t border-line p-6 space-y-4"
+          className="border-t border-white/10 p-6 space-y-4"
         >
           {children}
         </div>
@@ -325,7 +325,7 @@ export default function SettingsManager() {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center min-h-64 text-gray-500">
+      <div className="flex justify-center items-center min-h-64 text-ink-muted">
         <RefreshCw className="animate-spin mr-2" size={20} />
         Loading settings...
       </div>
@@ -344,7 +344,7 @@ export default function SettingsManager() {
 
         <button
           onClick={fetchSettings}
-          className="flex items-center gap-2 border rounded-lg px-4 py-2 text-sm hover:bg-surface-2"
+          className="chulo-glass flex items-center gap-2 rounded-lg px-4 py-2 text-sm"
         >
           <RefreshCw size={16} />
           Refresh
@@ -352,13 +352,13 @@ export default function SettingsManager() {
       </div>
 
       {message && (
-        <div className="bg-green-50 text-green-700 rounded-lg p-4 text-sm">
+        <div className="bg-ok/15 text-ok rounded-lg p-4 text-sm">
           {message}
         </div>
       )}
 
       {error && (
-        <div className="bg-red-50 text-red-600 rounded-lg p-4 text-sm">
+        <div className="bg-danger/15 text-danger rounded-lg p-4 text-sm">
           {error}
         </div>
       )}
@@ -380,7 +380,7 @@ export default function SettingsManager() {
               onChange={(e) =>
                 setRestaurant({ ...restaurant, name: e.target.value })
               }
-              className="w-full border rounded-lg px-3 py-2"
+              className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur"
             />
           </div>
 
@@ -391,7 +391,7 @@ export default function SettingsManager() {
               onChange={(e) =>
                 setRestaurant({ ...restaurant, phone: e.target.value })
               }
-              className="w-full border rounded-lg px-3 py-2"
+              className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur"
             />
           </div>
 
@@ -403,7 +403,7 @@ export default function SettingsManager() {
               onChange={(e) =>
                 setRestaurant({ ...restaurant, email: e.target.value })
               }
-              className="w-full border rounded-lg px-3 py-2"
+              className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur"
             />
           </div>
 
@@ -415,7 +415,7 @@ export default function SettingsManager() {
               onChange={(e) =>
                 setRestaurant({ ...restaurant, website: e.target.value })
               }
-              className="w-full border rounded-lg px-3 py-2"
+              className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur"
             />
           </div>
 
@@ -427,7 +427,7 @@ export default function SettingsManager() {
               onChange={(e) =>
                 setRestaurant({ ...restaurant, address: e.target.value })
               }
-              className="w-full border rounded-lg px-3 py-2"
+              className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur"
             />
           </div>
 
@@ -448,7 +448,7 @@ export default function SettingsManager() {
               type="file"
               accept="image/*"
               onChange={(e) => setLogoFile(e.target.files?.[0] || null)}
-              className="w-full border rounded-lg px-3 py-2"
+              className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur"
             />
           </div>
 
@@ -460,7 +460,7 @@ export default function SettingsManager() {
               onChange={(e) =>
                 setRestaurant({ ...restaurant, description: e.target.value })
               }
-              className="w-full border rounded-lg px-3 py-2"
+              className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur"
             />
           </div>
         </div>
@@ -479,7 +479,7 @@ export default function SettingsManager() {
         <button
           onClick={updateRestaurant}
           disabled={savingRestaurant}
-          className="flex items-center gap-2 bg-blue-600 text-white rounded-lg px-5 py-2 hover:bg-blue-700 disabled:opacity-50"
+          className="flex items-center gap-2 bg-brand text-white rounded-lg px-5 py-2 hover:bg-brand-hover disabled:opacity-50"
         >
           <Save size={16} />
           {savingRestaurant ? "Saving..." : "Save Restaurant Information"}
@@ -503,7 +503,7 @@ export default function SettingsManager() {
               onChange={(e) =>
                 setSettings({ ...settings, currency: e.target.value })
               }
-              className="w-full border rounded-lg px-3 py-2"
+              className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur"
             />
           </div>
 
@@ -517,7 +517,7 @@ export default function SettingsManager() {
               onChange={(e) =>
                 setSettings({ ...settings, tax_rate: e.target.value })
               }
-              className="w-full border rounded-lg px-3 py-2"
+              className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur"
             />
           </div>
 
@@ -534,7 +534,7 @@ export default function SettingsManager() {
                   service_charge_rate: e.target.value,
                 })
               }
-              className="w-full border rounded-lg px-3 py-2"
+              className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur"
             />
           </div>
 
@@ -551,7 +551,7 @@ export default function SettingsManager() {
                   minimum_order_amount: e.target.value,
                 })
               }
-              className="w-full border rounded-lg px-3 py-2"
+              className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur"
             />
           </div>
         </div>
@@ -599,7 +599,7 @@ export default function SettingsManager() {
         <button
           onClick={updateBusinessSettings}
           disabled={savingSettings}
-          className="flex items-center gap-2 bg-blue-600 text-white rounded-lg px-5 py-2 hover:bg-blue-700 disabled:opacity-50"
+          className="flex items-center gap-2 bg-brand text-white rounded-lg px-5 py-2 hover:bg-brand-hover disabled:opacity-50"
         >
           <Save size={16} />
           {savingSettings ? "Saving..." : "Save Business Settings"}
@@ -637,7 +637,7 @@ export default function SettingsManager() {
         <button
           onClick={updateBusinessSettings}
           disabled={savingSettings}
-          className="flex items-center gap-2 bg-blue-600 text-white rounded-lg px-5 py-2 hover:bg-blue-700 disabled:opacity-50"
+          className="flex items-center gap-2 bg-brand text-white rounded-lg px-5 py-2 hover:bg-brand-hover disabled:opacity-50"
         >
           <Save size={16} />
           {savingSettings ? "Saving…" : "Save Notification Preferences"}
@@ -653,17 +653,17 @@ export default function SettingsManager() {
         open={openSection === "security"}
         onToggle={toggleSection}
       >
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-ink-muted">
           Passwords are write-only. Staff must provide their current password;
           password strength follows the server’s Django validators.
         </p>
         {securityMessage && (
-          <p role="status" className="text-sm text-green-700">
+          <p role="status" className="text-sm text-ok">
             {securityMessage}
           </p>
         )}
         {securityError && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-danger">
             {securityError}
           </p>
         )}
@@ -675,7 +675,7 @@ export default function SettingsManager() {
             placeholder="Current password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
-            className="rounded-lg border px-3 py-2"
+            className="rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur placeholder:text-ink-muted"
           />
           <input
             type="password"
@@ -683,7 +683,7 @@ export default function SettingsManager() {
             placeholder="New password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
-            className="rounded-lg border px-3 py-2"
+            className="rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur placeholder:text-ink-muted"
           />
         </div>
 
@@ -691,23 +691,23 @@ export default function SettingsManager() {
           <button
             onClick={() => void changePassword()}
             disabled={!currentPassword || !newPassword}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50"
+            className="rounded-lg bg-brand px-4 py-2 text-sm text-white hover:bg-brand-hover disabled:opacity-50"
           >
             Change my password
           </button>
           <button
             onClick={() => void logoutAllDevices()}
-            className="rounded-lg border px-4 py-2 text-sm"
+            className="rounded-lg border border-white/20 bg-white/5 px-4 py-2 text-sm hover:bg-white/10"
           >
             Log out all my devices
           </button>
         </div>
 
         <h4 className="pt-2 font-semibold">Active staff login sessions</h4>
-        <div className="overflow-auto rounded-lg border">
+        <div className="overflow-auto rounded-lg border border-white/10">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b">
+              <tr className="border-b border-white/10">
                 <th className="p-2">Account</th>
                 <th className="p-2">Role</th>
                 <th className="p-2">Signed in</th>
@@ -717,7 +717,7 @@ export default function SettingsManager() {
               {activeSessions.map((session, i) => (
                 <tr
                   key={`${session.username}-${session.login_at}-${i}`}
-                  className="border-b"
+                  className="border-b border-white/10"
                 >
                   <td className="p-2">{session.username}</td>
                   <td className="p-2">{session.role}</td>
@@ -729,15 +729,15 @@ export default function SettingsManager() {
             </tbody>
           </table>
           {activeSessions.length === 0 && (
-            <p className="p-3 text-sm text-gray-500">No active sessions.</p>
+            <p className="p-3 text-sm text-ink-muted">No active sessions.</p>
           )}
         </div>
 
         <h4 className="pt-2 font-semibold">Recent security activity</h4>
-        <div className="max-h-60 overflow-auto rounded-lg border">
+        <div className="max-h-60 overflow-auto rounded-lg border border-white/10">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b">
+              <tr className="border-b border-white/10">
                 <th className="p-2">Account</th>
                 <th className="p-2">Activity</th>
                 <th className="p-2">Time</th>
@@ -747,7 +747,7 @@ export default function SettingsManager() {
               {activities.map((activity, i) => (
                 <tr
                   key={`${activity.username}-${activity.created_at}-${i}`}
-                  className="border-b"
+                  className="border-b border-white/10"
                 >
                   <td className="p-2">{activity.username || "Unknown"}</td>
                   <td className="p-2">
@@ -761,7 +761,7 @@ export default function SettingsManager() {
             </tbody>
           </table>
           {activities.length === 0 && (
-            <p className="p-3 text-sm text-gray-500">No activity recorded.</p>
+            <p className="p-3 text-sm text-ink-muted">No activity recorded.</p>
           )}
         </div>
       </AccordionSection>
@@ -776,7 +776,7 @@ export default function SettingsManager() {
         onToggle={toggleSection}
       >
         {hours.length === 0 && (
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-ink-muted">
             No operating hours have been configured yet.
           </p>
         )}
@@ -784,7 +784,7 @@ export default function SettingsManager() {
         {hours.map((hour) => (
           <div
             key={hour.id}
-            className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end border-b pb-4"
+            className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end border-b border-white/10 pb-4"
           >
             <div>
               <p className="font-medium text-sm mb-2">{hour.day_name}</p>
@@ -801,7 +801,7 @@ export default function SettingsManager() {
             </div>
 
             <div>
-              <label className="block text-xs text-gray-500 mb-1">
+              <label className="block text-xs text-ink-muted mb-1">
                 Opening Time
               </label>
               <input
@@ -811,12 +811,12 @@ export default function SettingsManager() {
                 onChange={(e) =>
                   updateHourField(hour.id, "opening_time", e.target.value || null)
                 }
-                className="w-full border rounded-lg px-3 py-2 disabled:bg-gray-100"
+                className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur disabled:opacity-50"
               />
             </div>
 
             <div>
-              <label className="block text-xs text-gray-500 mb-1">
+              <label className="block text-xs text-ink-muted mb-1">
                 Closing Time
               </label>
               <input
@@ -826,14 +826,14 @@ export default function SettingsManager() {
                 onChange={(e) =>
                   updateHourField(hour.id, "closing_time", e.target.value || null)
                 }
-                className="w-full border rounded-lg px-3 py-2 disabled:bg-gray-100"
+                className="w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 backdrop-blur disabled:opacity-50"
               />
             </div>
 
             <button
               onClick={() => updateHour(hour)}
               disabled={savingHour === hour.id}
-              className="flex items-center justify-center gap-2 border rounded-lg px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-50"
+              className="flex items-center justify-center gap-2 rounded-lg border border-white/20 bg-white/5 px-3 py-2 text-sm hover:bg-white/10 disabled:opacity-50"
             >
               <Save size={15} />
               {savingHour === hour.id ? "Saving..." : "Save Hours"}

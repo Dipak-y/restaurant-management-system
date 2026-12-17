@@ -14,7 +14,7 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-
+import os
 from django.contrib import admin
 from django.urls import path
 from django.urls import include
@@ -36,5 +36,5 @@ urlpatterns = [
     
 ]
 
-urlpatterns += static("/media/staff/profile_images/", document_root=settings.MEDIA_ROOT / "staff" / "profile_images")
-urlpatterns += static("/media/kitchen/profile_images/", document_root=settings.MEDIA_ROOT / "kitchen" / "profile_images")
+urlpatterns += static("/media/staff/profile_images/", document_root=os.path.join(settings.MEDIA_ROOT / "staff" / "profile_images"))
+urlpatterns += static("/media/kitchen/profile_images/", document_root=os.path.join(settings.MEDIA_ROOT / "kitchen" / "profile_images"))

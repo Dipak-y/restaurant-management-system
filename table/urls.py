@@ -1,3 +1,4 @@
+import os
 from django.urls import path
 from .views import CallWaiterView, DinningTableDetailView, DinningTableListView, TableQRLookupView
 

@@ -1,0 +1,109 @@
+
+{
+  "services": {
+    "app": {
+      "root": "."
+    },
+    "frontend": {
+      "root": "frontend"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/admin/dashboard",
+      "destination": {
+        "service": "frontend"
+      }
+    },
+    {
+      "source": "/kitchen/dashboard",
+      "destination": {
+        "service": "frontend"
+      }
+    },
+    {
+      "source": "/table/qr/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/table/([0-9]+)/",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/table/",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/accounts/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/orders/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/menu/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/kitchen/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/restaurant/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/dashboard/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/reservation/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/sdashboard/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/kdashboard/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/admin/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "frontend"
+      }
+    }
+  ]
+}
