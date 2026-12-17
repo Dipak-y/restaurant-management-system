@@ -27,7 +27,6 @@ frontend/.vite/
 # Database backups
 *.dump
 *.sql
-
 # Editor and OS files
 .vscode/
 .idea/
