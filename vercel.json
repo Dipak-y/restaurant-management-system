@@ -2,7 +2,8 @@
 {
   "services": {
     "app": {
-      "root": "."
+      "root": ".",
+      "entrypoint": "rms.wsgi:application"
     },
     "frontend": {
       "root": "frontend"
