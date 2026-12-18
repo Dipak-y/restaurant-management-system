@@ -6,46 +6,10 @@
       "entrypoint": "rms.wsgi:application"
     },
     "frontend": {
-  "root": "frontend",
-  "rewrites": [
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
+      "root": "frontend"
     }
-  ]
-}
   },
   "rewrites": [
-    {
-      "source": "/admin/dashboard",
-      "destination": {
-        "service": "frontend"
-      }
-    },
-    {
-      "source": "/kitchen/dashboard",
-      "destination": {
-        "service": "frontend"
-      }
-    },
-      {
-    "source": "^/table/qr/(.*)$",
-    "destination": {
-      "service": "app"
-    }
-  },
-  {
-    "source": "^/table/([0-9]+)/$",
-    "destination": {
-      "service": "app"
-    }
-  },
-  {
-    "source": "^/table/$",
-    "destination": {
-      "service": "app"
-    }
-  },
     {
       "source": "/accounts/(.*)",
       "destination": {
@@ -101,7 +65,13 @@
       }
     },
     {
-      "source": "/admin/(.*)",
+      "source": "/table/qr/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/table/",
       "destination": {
         "service": "app"
       }
