@@ -6,7 +6,13 @@
       "entrypoint": "rms.wsgi:application"
     },
     "frontend": {
-      "root": "frontend"
+      "root": "frontend",
+      "rewrites": [
+        {
+          "source": "/(.*)",
+          "destination": "/index.html"
+        }
+      ]
     }
   },
   "rewrites": [
@@ -36,6 +42,30 @@
     },
     {
       "source": "/restaurant/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/dashboard/overview/",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/dashboard/sales/",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/dashboard/orders/",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
+      "source": "/dashboard/reports/orders/pdf/",
       "destination": {
         "service": "app"
       }
