@@ -39,6 +39,7 @@ export default function StaffOrders() {
   const [me, setMe] = useState<{ username: string; first_name: string; last_name: string; role: string; profile_image: string | null } | null>(null);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
+  const knownCallIdsRef = useRef<Set<number> | null>(null);
 
   const date = when.date || today(clock);
   const time = when.time || timeNow(clock);
@@ -47,7 +48,14 @@ export default function StaffOrders() {
     try {
       const [orderResponse, floorResponse] = await Promise.all([api.get("/orders/list/"), api.get("/sdashboard/floor/", { params: { date } })]);
       setOrders(orderResponse.data);
-      setFloor(floorResponse.data);
+      const nextFloor = floorResponse.data as Floor;
+      const nextCallIds = new Set<number>(nextFloor.calls.map(call => call.id));
+      const previousCallIds = knownCallIdsRef.current;
+      if (previousCallIds && [...nextCallIds].some(id => !previousCallIds.has(id))) {
+        playAlert(settingsRef.current);
+      }
+      knownCallIdsRef.current = nextCallIds;
+      setFloor(nextFloor);
       setError("");
     } catch (err: any) {
       setError(err.response?.data?.detail || "Unable to load the dashboard. Check the connection and refresh.");
@@ -59,8 +67,9 @@ export default function StaffOrders() {
   // Load now, then poll as a fallback in case a live message is missed
   useEffect(() => {
     void load();
-    const timer = window.setInterval(() => { setClock(new Date()); void loadRef.current(); }, 20000);
-    return () => window.clearInterval(timer);
+    const timer = window.setInterval(() => void loadRef.current(), 5000);
+    const clockTimer = window.setInterval(() => setClock(new Date()), 20000);
+    return () => { window.clearInterval(timer); window.clearInterval(clockTimer); };
   }, [load]);
 
   // Name and photo for the sidebar
@@ -97,10 +106,7 @@ export default function StaffOrders() {
       socket.onmessage = (event) => {
         const data = JSON.parse(event.data);
 
-        if (
-          data.type === "waiter_call" ||
-          (data.type === "new_order" && settingsRef.current.newOrders)
-        ) {
+        if (data.type === "new_order" && settingsRef.current.newOrders) {
           playAlert(settingsRef.current);
         }
 
@@ -161,7 +167,7 @@ export default function StaffOrders() {
     }
   };
   const act = (id: number, action: "verify" | "serve") => void post(id, `/orders/${id}/${action}/`);
-  const attend = (id: number) => void post(id, `/sdashboard/calls//${id}/resolve/`);
+  const attend = (id: number) => void post(id, `/sdashboard/calls/${id}/resolve/`);
   const changeSettings = (value: AlertSettings) => { setSettings(value); saveSettings(value); };
 
   const listed = orders.filter(o => (filter === "ALL" || o.status === filter) &&

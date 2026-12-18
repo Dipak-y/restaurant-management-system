@@ -64,7 +64,7 @@ export default function Overview({ floor, orders, busy, date, time, onWhen, onAc
         {floor.calls.map(c => (
           <div key={c.id} role="alert" className="flex items-center justify-between gap-2 rounded-xl border border-danger bg-danger/15 p-3">
             <strong className="text-sm text-danger">Calling from table {c.table_number}</strong>
-            <button onClick={() => onAttend(c.id)} className="rounded-lg bg-danger-solid px-3 py-1.5 text-sm font-semibold text-white">Attend</button>
+            <button onClick={() => onAttend(c.id)} className="rounded-lg bg-danger-solid px-3 py-1.5 text-sm font-semibold text-white">Accept</button>
           </div>
         ))}
         <div className="flex items-center justify-between">

@@ -46,6 +46,21 @@ class TableQRLookupView(generics.RetrieveAPIView):
 class CallWaiterView(APIView):
     permission_classes = [AllowAny]
 
+    def get(self, request, qr_token):
+        table = DinningTable.objects.filter(qr_token=qr_token, is_active=True).first()
+        if not table:
+            return Response({"detail": "Invalid or inactive table QR code."}, status=status.HTTP_404_NOT_FOUND)
+
+        call_id = request.query_params.get("call_id")
+        call = WaiterCall.objects.filter(pk=call_id, table=table).first() if call_id else None
+        if not call:
+            return Response({"detail": "Waiter request not found."}, status=status.HTTP_404_NOT_FOUND)
+
+        if call.resolved_at:
+            return Response({"accepted": True, "detail": "A staff member has accepted your request and is on the way."})
+
+        return Response({"accepted": False})
+
     def post(self, request, qr_token):
         table = DinningTable.objects.filter(qr_token=qr_token, is_active=True).first()
         if not table:
@@ -62,4 +77,4 @@ class CallWaiterView(APIView):
             "message": f"Calling from table {table.table_number}.",
         })
 
-        return Response({"detail": "A waiter has been notified."}, status=status.HTTP_200_OK)
+        return Response({"call_id": call.id, "detail": "Your request has been sent. We’ll let you know when a staff member accepts."}, status=status.HTTP_200_OK)

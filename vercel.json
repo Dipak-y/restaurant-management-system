@@ -17,6 +17,12 @@
   },
   "rewrites": [
     {
+      "source": "/accounts/register/",
+      "destination": {
+        "service": "app"
+      }
+    },
+    {
       "source": "/accounts/(.*)",
       "destination": {
         "service": "app"

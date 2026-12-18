@@ -22,6 +22,7 @@ export default function CustomerHome() {
   const [calling, setCalling] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [pendingCallId, setPendingCallId] = useState<number | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -36,13 +37,35 @@ export default function CustomerHome() {
       .finally(() => setLoading(false));
   }, [qrToken]);
 
+  useEffect(() => {
+    if (pendingCallId === null) return;
+
+    const checkAcceptance = async () => {
+      try {
+        const response = await api.get(`/table/qr/${qrToken}/call-waiter/`, { params: { call_id: pendingCallId } });
+        if (response.data.accepted) {
+          setNotice(response.data.detail || "A staff member is on the way.");
+          setPendingCallId(null);
+        }
+      } catch {
+        setNotice("We couldn’t check your request. Please call again or ask a staff member.");
+        setPendingCallId(null);
+      }
+    };
+
+    void checkAcceptance();
+    const timer = window.setInterval(() => void checkAcceptance(), 2500);
+    return () => window.clearInterval(timer);
+  }, [pendingCallId, qrToken]);
+
   const callWaiter = async () => {
     try {
       setCalling(true);
       setNotice("");
       setError("");
       const response = await api.post(`/table/qr/${qrToken}/call-waiter/`);
-      setNotice(response.data.detail || "A waiter has been notified.");
+      setNotice(response.data.detail || "Your request has been sent. Waiting for a staff member to accept.");
+      setPendingCallId(response.data.call_id);
     } catch (err: any) {
       setError(err.response?.data?.detail || "Unable to call a waiter. Please ask a staff member for help.");
     } finally {
