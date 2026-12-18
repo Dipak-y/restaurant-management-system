@@ -64,7 +64,7 @@ export default function TablesManager() {
       setLoading(true);
       setError("");
 
-      const response = await api.get("table/");
+      const response = await api.get("/table/");
       const data = Array.isArray(response.data)
         ? response.data
         : response.data.results || [];
@@ -125,26 +125,40 @@ export default function TablesManager() {
       setSaving(true);
 
       if (editingTable) {
-        await api.patch(`table/${editingTable.id}/`, form);
+        await api.patch(`/table/${editingTable.id}/`, form);
         alert("Table updated successfully.");
       } else {
-        await api.post("table/", form);
+        await api.post("/table/", form);
         alert("Table and QR token created successfully.");
       }
 
       closeModal();
       await fetchTables();
     } catch (err: any) {
-      const data = err.response?.data;
-      const message =
-        typeof data === "object"
-          ? Object.entries(data)
-              .map(([key, value]) => `${key}: ${value}`)
-              .join("\n")
-          : "Unable to save table.";
+        const data = err.response?.data;
 
-      alert(message);
-    } finally {
+        let message = "Unable to save table.";
+
+        if (typeof data === "string") {
+          message = data;
+        } else if (data && typeof data === "object") {
+          message = Object.entries(data)
+            .map(([key, value]) => {
+              const detail = Array.isArray(value)
+                ? value.join(", ")
+                : typeof value === "object"
+                  ? JSON.stringify(value)
+                  : String(value);
+
+              return `${key}: ${detail}`;
+            })
+            .join("\n");
+        } else if (err.message) {
+          message = err.message;
+        }
+
+        alert(message);
+      } finally {
       setSaving(false);
     }
   };
@@ -159,7 +173,7 @@ export default function TablesManager() {
     }
 
     try {
-      await api.delete(`table/${table.id}/`);
+      await api.delete(`/table/${table.id}/`);
       alert("Table deleted successfully.");
       await fetchTables();
     } catch (err: any) {
