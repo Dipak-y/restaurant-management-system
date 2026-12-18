@@ -6,8 +6,14 @@
       "entrypoint": "rms.wsgi:application"
     },
     "frontend": {
-      "root": "frontend"
+  "root": "frontend",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
+  ]
+}
   },
   "rewrites": [
     {
