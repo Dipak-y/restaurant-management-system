@@ -1,6 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ChefHat, ClipboardList, Search, Utensils } from "lucide-react";
+import { ArrowLeft, ChefHat, ClipboardList, LoaderCircle, Utensils } from "lucide-react";
 import api from "../../services/api";
 
 interface TrackedOrder {
@@ -13,75 +13,45 @@ interface TrackedOrder {
   items: { id: number; menu_item_name: string; quantity: number }[];
 }
 
-const stages = ["PENDING", "VERIFIED", "PREPARING", "READY", "COMPLETED"];
+const stages = ["PENDING", "VERIFIED", "PREPARING", "READY", "SERVED", "COMPLETED"];
 const stageLabels = ["Received", "Confirmed", "Preparing", "Ready", "Served"];
 
 export default function CustomerMyOrder() {
-  const { qrToken } = useParams();
+  const { qrToken = "" } = useParams();
   const navigate = useNavigate();
-  const [orderNumber, setOrderNumber] = useState("");
-  const [phone, setPhone] = useState("");
   const [order, setOrder] = useState<TrackedOrder | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   useEffect(() => {
-  if (!order?.tracking_token) return;
+    let active = true;
+    api.get("/orders/my-order/", { params: { table_token: qrToken } })
+      .then((response) => { if (active) setOrder(response.data); })
+      .catch((err) => {
+        if (active) setError(err.response?.data?.detail || "Unable to load your order.");
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [qrToken]);
 
-  const socket = new WebSocket(
-    `ws://127.0.0.1:8000/ws/orders/?customer_token=${encodeURIComponent(
-      order.tracking_token
-    )}`
-  );
-
-  socket.onopen = () => {
-    console.log("Customer WebSocket connected");
-  };
-
-  socket.onmessage = async (event) => {
-    try {
-      const data = JSON.parse(event.data);
-
-      if (data.type === "order_updated") {
-        const response = await api.post("/orders/my-order/", {
-          order_number: order.order_number,
-          customer_phone: phone.trim(),
-        });
-
-        setOrder(response.data);
+  useEffect(() => {
+    if (!order?.tracking_token) return;
+    const socket = new WebSocket(
+      `ws://127.0.0.1:8000/ws/orders/?customer_token=${encodeURIComponent(order.tracking_token)}`
+    );
+    socket.onmessage = async (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.type === "order_updated") {
+          const response = await api.get("/orders/my-order/", { params: { table_token: qrToken } });
+          setOrder(response.data);
+        }
+      } catch (err) {
+        console.error("Customer order update failed:", err);
       }
-    } catch (error) {
-      console.error("Customer order update failed:", error);
-    }
-  };
-
-  socket.onerror = (error) => {
-    console.error("Customer WebSocket error:", error);
-  };
-
-  socket.onclose = () => {
-    console.log("Customer WebSocket disconnected");
-  };
-
-  return () => socket.close();
-}, [order?.tracking_token]);
-
-  const lookupOrder = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setLoading(true);
-    setError("");
-    setOrder(null);
-    try {
-      const response = await api.post("/orders/my-order/", {
-        order_number: orderNumber.trim(),
-        customer_phone: phone.trim(),
-      });
-      setOrder(response.data);
-    } catch (err: any) {
-      setError(err.response?.data?.detail || "We couldn't find that order. Check the details and try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
+    };
+    return () => socket.close();
+  }, [order?.tracking_token, qrToken]);
 
   const currentStage = order ? stages.indexOf(order.status) : -1;
   const cancelled = order?.status === "CANCELLED";
@@ -96,19 +66,16 @@ export default function CustomerMyOrder() {
           <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand/20 text-aqua"><ClipboardList size={23} /></div>
           <p className="mb-2 text-xs font-bold uppercase tracking-[.18em] text-aqua">Your meal, in progress</p>
           <h1 className="mb-2 text-3xl font-bold text-ink">Track your order</h1>
-          <p className="mb-7 text-sm text-ink-muted">Enter the order number and phone number used at checkout.</p>
-          <form onSubmit={lookupOrder} className="grid gap-4 sm:grid-cols-2">
-            <label className="text-sm font-semibold text-ink">Order number
-              <input required value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} placeholder="Paste your order number" className="mt-2 w-full rounded-xl border border-line px-4 py-3 font-normal" />
-            </label>
-            <label className="text-sm font-semibold text-ink">Phone number
-              <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Your checkout phone" className="mt-2 w-full rounded-xl border border-line px-4 py-3 font-normal" />
-            </label>
-            {error && <p role="alert" className="rounded-xl bg-danger/15 p-3 text-sm text-danger sm:col-span-2">{error}</p>}
-            <button disabled={loading} className="flex items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 font-semibold text-white disabled:opacity-60 sm:col-span-2">
-              <Search size={17} /> {loading ? "Looking up order…" : "Find my order"}
-            </button>
-          </form>
+          {loading ? (
+            <div className="flex items-center gap-2 py-5 text-sm text-ink-muted"><LoaderCircle className="animate-spin" size={18} /> Loading your order…</div>
+          ) : order ? (
+            <p className="text-sm text-ink-muted">Here is the latest order for your table.</p>
+          ) : (
+            <div className="mt-5 rounded-xl bg-surface-2 p-4">
+              <p role="status" className="text-sm text-ink-muted">{error || "No order has been placed at this table yet."}</p>
+              <button onClick={() => navigate(`/table/${qrToken}/menu`)} className="mt-4 rounded-xl bg-brand px-5 py-3 font-semibold text-white">Browse menu</button>
+            </div>
+          )}
         </section>
 
         {order && <section className="mt-5 rounded-2xl bg-surface p-6 shadow-sm sm:p-8" aria-live="polite">

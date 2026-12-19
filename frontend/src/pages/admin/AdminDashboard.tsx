@@ -511,46 +511,44 @@ useEffect(() => {
 
 
 useEffect(() => {
-  const token = sessionStorage.getItem("access_token");
+  let socket: WebSocket | null = null;
+  let retryTimer: number | undefined;
+  let closed = false;
 
-  if (!token) {
-    console.error("No access token found.");
-    return;
-  }
+  const connect = () => {
+    if (closed) return;
+    const token = sessionStorage.getItem("access_token");
+    if (!token) return;
 
-  const socket = new WebSocket(
-    `ws://127.0.0.1:8000/ws/orders/?token=${encodeURIComponent(token)}`
-  );
+    const base = (api.defaults.baseURL || window.location.origin)
+      .replace(/^http/, "ws");
+    socket = new WebSocket(
+      `${base}/ws/orders/?token=${encodeURIComponent(token)}`
+    );
 
-  socket.onopen = () => {
-    console.log("Admin WebSocket connected");
-  };
-
-  socket.onmessage = (event) => {
-    try {
-      const data = JSON.parse(event.data);
-      console.log("Admin received:", data);
-
-      if (
-        data.type === "new_order" ||
-        data.type === "order_updated"
-      ) {
-        fetchStats();
+    socket.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.type === "new_order" || data.type === "order_updated") {
+          void fetchStats();
+        }
+      } catch (error) {
+        console.error("Invalid WebSocket message:", error);
       }
-    } catch (error) {
-      console.error("Invalid WebSocket message:", error);
-    }
+    };
+
+    socket.onerror = () => socket?.close();
+    socket.onclose = () => {
+      if (!closed) retryTimer = window.setTimeout(connect, 3000);
+    };
   };
 
-  socket.onerror = (error) => {
-    console.error("Admin WebSocket error:", error);
+  connect();
+  return () => {
+    closed = true;
+    if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+    socket?.close();
   };
-
-  socket.onclose = () => {
-    console.log("Admin WebSocket disconnected");
-  };
-
-  return () => socket.close();
 }, []);
 
 

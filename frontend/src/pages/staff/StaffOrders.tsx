@@ -110,6 +110,15 @@ export default function StaffOrders() {
           playAlert(settingsRef.current);
         }
 
+        if (data.type === "waiter_call") {
+          const callId = Number(data.call_id);
+          const knownCallIds = knownCallIdsRef.current;
+          if (!knownCallIds?.has(callId)) {
+            playAlert(settingsRef.current);
+            knownCallIdsRef.current = new Set([...(knownCallIds || []), callId]);
+          }
+        }
+
         void loadRef.current();
       };
 
@@ -210,7 +219,7 @@ export default function StaffOrders() {
             {settings.sound && !soundReady && <span className="rounded-lg bg-warn/15 px-3 py-1.5 text-warn">Tap anywhere to turn on sound</span>}
             {calls > 0 && (
               <button onClick={() => setPage("overview")} className="flex animate-pulse items-center gap-2 rounded-lg bg-danger-solid px-3 py-1.5 font-semibold text-white">
-                <Bell size={16} />Calling from table {floor.calls.map(c => c.table_number).join(", ")}
+                <Bell size={16} className="animate-pulse" />Ringing · Table {floor.calls.map(c => c.table_number).join(", ")}
               </button>
             )}
             <button onClick={() => void load()} aria-label="Refresh" className="rounded-lg bg-surface-3 p-2"><RefreshCw size={16} /></button>

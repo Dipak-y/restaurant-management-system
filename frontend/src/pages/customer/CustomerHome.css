@@ -1,0 +1,302 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+
+:root {
+  --chulo-ink: #23170f;
+  --chulo-muted: #786b5e;
+  --chulo-gold: #c58a3a;
+  --chulo-cream: #fbf8f2;
+}
+
+.chulo-page {
+  min-height: 100vh;
+  color: var(--chulo-ink);
+  background: var(--chulo-cream);
+  font-family: 'DM Sans', sans-serif;
+}
+
+.chulo-hero {
+  position: relative;
+  min-height: 430px;
+  overflow: hidden;
+  color: white;
+  background: #21140c url('/images/interior.png') center 52% / cover no-repeat;
+  isolation: isolate;
+}
+
+.chulo-hero::before {
+  position: absolute;
+  z-index: -1;
+  content: '';
+  inset: 0;
+  background: linear-gradient(90deg, rgb(18 11 7 / 94%) 0%, rgb(24 14 8 / 83%) 39%, rgb(25 15 8 / 35%) 73%, rgb(25 15 8 / 14%) 100%);
+}
+
+.chulo-hero::after {
+  position: absolute;
+  z-index: 2;
+  content: '';
+  left: -4%;
+  bottom: -35px;
+  width: 108%;
+  height: 62px;
+  border-top: 3px solid var(--chulo-gold);
+  border-radius: 50% 50% 0 0 / 80% 80% 0 0;
+  background: var(--chulo-cream);
+}
+
+.chulo-hero-overlay { display: none; }
+
+.chulo-hero-content,
+.chulo-content {
+  width: min(100% - 64px, 1370px);
+  margin-inline: auto;
+}
+
+.chulo-hero-content {
+  position: relative;
+  z-index: 3;
+  padding: 24px 0 62px;
+}
+
+.chulo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.chulo-brand { display: flex; align-items: center; gap: 15px; }
+
+.chulo-logo {
+  display: block;
+  width: 88px;
+  height: 88px;
+  padding: 3px;
+  border: 1px solid rgb(220 171 93 / 78%);
+  border-radius: 18px;
+  background: #d8d1c8;
+  object-fit: cover;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 24%);
+}
+
+.chulo-brand::after {
+  content: 'Chulo & Co.';
+  max-width: 300px;
+  color: #f4c26c;
+  font: 600 clamp(24px, 3vw, 38px)/1.1 'Playfair Display', Georgia, serif;
+}
+
+.chulo-table-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  border: 1px solid rgb(223 178 102 / 72%);
+  border-radius: 999px;
+  background: rgb(27 18 12 / 72%);
+  color: #fffaf1;
+  font-size: 14px;
+  font-weight: 600;
+  backdrop-filter: blur(10px);
+}
+
+.chulo-table-pill svg { color: #edb853; }
+
+.chulo-welcome { max-width: 780px; padding: 5px 0 4px; }
+
+.chulo-welcome-label {
+  margin: 0 0 4px;
+  color: #f8f2e9;
+  font-size: clamp(19px, 2.3vw, 28px);
+}
+
+.chulo-welcome-label span {
+  color: #efb94f;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 700;
+}
+
+.chulo-welcome h1 {
+  margin: 0;
+  font: 600 clamp(47px, 6.2vw, 82px)/1.06 'Playfair Display', Georgia, serif;
+  letter-spacing: -.035em;
+}
+
+.chulo-welcome h1 span { color: #efb94f; }
+
+.chulo-subtitle {
+  margin: 13px 0 0;
+  color: #f4e9d9;
+  font-size: clamp(15px, 1.5vw, 19px);
+}
+
+.chulo-content { position: relative; padding: 18px 0 56px; }
+
+.chulo-alert {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin: 0 0 22px;
+  padding: 13px 17px;
+  border: 1px solid;
+  border-radius: 15px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.chulo-alert button {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  padding: 5px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.chulo-success { border-color: #b7d09e; background: #eff6e7; color: #285d2b; }
+.chulo-success > svg { flex: 0 0 auto; }
+.chulo-success button:hover { background: #dcebd0; }
+.chulo-danger { border-color: #e8b8aa; background: #fff1ec; color: #9b392b; }
+
+.chulo-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.chulo-action-card {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 142px;
+  align-items: center;
+  gap: 22px;
+  padding: 20px 23px;
+  overflow: hidden;
+  border: 1px solid #eadccc;
+  border-radius: 20px;
+  background: #fffdf9;
+  box-shadow: 0 5px 18px rgb(71 48 25 / 6%);
+  color: var(--chulo-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+.chulo-action-card:hover {
+  transform: translateY(-3px);
+  border-color: #d5aa71;
+  box-shadow: 0 12px 28px rgb(71 48 25 / 11%);
+}
+
+.chulo-action-card:disabled { cursor: progress; opacity: .7; }
+
+.chulo-action-icon {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #ebd1ab;
+  border-radius: 50%;
+  background: #f7eee0;
+  color: #9b6526;
+}
+
+.chulo-action-text { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 5px; }
+.chulo-action-text strong { font: 600 clamp(22px, 2.3vw, 31px)/1.2 'Playfair Display', Georgia, serif; }
+.chulo-action-text small { color: var(--chulo-muted); font-size: 15px; line-height: 1.45; }
+
+.chulo-action-arrow {
+  display: grid;
+  width: 43px;
+  height: 43px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #f2e8da;
+  color: #79501f;
+  transition: transform .2s ease, background .2s ease, color .2s ease;
+}
+
+.chulo-action-card:hover .chulo-action-arrow { transform: translateX(3px); background: #a86e2c; color: #fff; }
+.chulo-primary-card { border-color: #d5b17e; background: #f8f0e4; }
+.chulo-primary-card .chulo-action-icon { border-color: #402714; background: #2c1c10; color: #efb94f; }
+.chulo-primary-card .chulo-action-arrow { background: #a86e2c; color: #fff; }
+
+.chulo-website-card {
+  display: flex;
+  min-height: 92px;
+  align-items: center;
+  gap: 18px;
+  margin-top: 22px;
+  padding: 15px 24px;
+  border: 1px solid #6d4827;
+  border-radius: 18px;
+  background: linear-gradient(110deg, #291b11, #49301d);
+  color: white;
+  text-decoration: none;
+  box-shadow: 0 7px 20px rgb(43 28 15 / 12%);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.chulo-website-card:hover { transform: translateY(-2px); box-shadow: 0 12px 25px rgb(43 28 15 / 18%); }
+.chulo-website-icon { display: grid; width: 55px; height: 55px; flex: 0 0 auto; place-items: center; color: #efb94f; }
+.chulo-website-text { display: flex; flex: 1; flex-direction: column; gap: 3px; }
+.chulo-website-text strong { font: 600 25px/1.2 'Playfair Display', Georgia, serif; }
+.chulo-website-text small { color: #e6d7c5; font-size: 14px; }
+.chulo-external-icon { color: #efb94f; }
+.chulo-website-disabled { opacity: .78; }
+
+.chulo-loading,
+.chulo-error {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  background: var(--chulo-cream);
+  color: #79501f;
+}
+
+.chulo-spinner { animation: chulo-spin 1s linear infinite; }
+@keyframes chulo-spin { to { transform: rotate(360deg); } }
+.chulo-error-card { max-width: 400px; padding: 35px; border: 1px solid #e5c9a8; border-radius: 20px; background: #fff; text-align: center; box-shadow: 0 8px 25px rgb(50 26 9 / 10%); }
+.chulo-error-card h2 { margin: 15px 0 8px; font-family: 'Playfair Display', Georgia, serif; }
+.chulo-error-card p { color: #a72e20; font-size: 14px; }
+
+@media (max-width: 720px) {
+  .chulo-hero { min-height: 400px; background-position: 62% center; }
+  .chulo-hero::before { background: linear-gradient(90deg, rgb(18 11 7 / 92%), rgb(24 14 8 / 65%) 74%, rgb(25 15 8 / 42%)); }
+  .chulo-hero-content, .chulo-content { width: min(100% - 36px, 560px); }
+  .chulo-hero-content { padding: 17px 0 58px; }
+  .chulo-header { align-items: flex-start; margin-bottom: 24px; }
+  .chulo-brand { gap: 10px; }
+  .chulo-logo { width: 59px; height: 59px; padding: 2px; border-radius: 13px; }
+  .chulo-brand::after { max-width: 140px; font-size: 20px; }
+  .chulo-table-pill { gap: 7px; padding: 9px 11px; font-size: 11px; }
+  .chulo-table-pill svg { width: 16px; height: 16px; }
+  .chulo-welcome { max-width: 500px; }
+  .chulo-welcome h1 { font-size: clamp(43px, 10vw, 64px); }
+  .chulo-content { padding-top: 13px; }
+  .chulo-actions { grid-template-columns: 1fr; gap: 12px; }
+  .chulo-action-card { min-height: 100px; gap: 15px; padding: 13px 15px; border-radius: 16px; }
+  .chulo-action-icon { width: 60px; height: 60px; }
+  .chulo-action-icon svg { width: 30px; height: 30px; }
+  .chulo-action-text strong { font-size: 21px; }
+  .chulo-action-text small { font-size: 13px; }
+  .chulo-action-arrow { width: 37px; height: 37px; }
+  .chulo-website-card { min-height: 78px; gap: 12px; margin-top: 15px; padding: 12px 15px; border-radius: 16px; }
+  .chulo-website-icon { width: 43px; height: 43px; }
+  .chulo-website-icon svg { width: 31px; height: 31px; }
+  .chulo-website-text strong { font-size: 20px; }
+  .chulo-website-text small { font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chulo-page *, .chulo-page *::before, .chulo-page *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}

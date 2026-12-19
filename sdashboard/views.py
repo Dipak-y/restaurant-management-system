@@ -32,7 +32,12 @@ class FloorView(APIView):
         return Response({
             "tables": list(DinningTable.objects.values("id", "table_number", "capacity", "section", "status", "is_active")),
             "reservations": list(reservations.values("id", "table_id", "customer_name", "reservation_time", "number_of_guests", "status")),
-            "calls": [{"id": c.id, "table_number": c.table.table_number, "created_at": c.created_at} for c in calls],
+            "calls": [{
+                "id": c.id,
+                "table_number": c.table.table_number,
+                "section": c.table.section,
+                "created_at": c.created_at,
+            } for c in calls],
         })
 
 

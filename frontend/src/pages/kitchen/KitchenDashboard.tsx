@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChefHat, ClipboardList, LayoutGrid, LogOut, RefreshCw, User, KeyRound } from "lucide-react";
+import "../admin/AdminGlass.css";
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import Profile from "../staff/Profile";
@@ -95,20 +96,26 @@ export default function KitchenDashboard() {
   const card = (o: KitchenOrder) => <KitchenOrderCard key={o.id} order={o} busy={busy} onItem={onItem} onStartAll={onStartAll} />;
 
   return (
-    <div className="staff-shell min-h-screen md:flex">
-      <nav aria-label="Kitchen" className="flex gap-1 overflow-x-auto border-b border-line bg-surface p-3 md:sticky md:top-0 md:h-screen md:w-56 md:shrink-0 md:flex-col md:border-b-0 md:border-r">
-        <p className="hidden items-center gap-2 px-3 pb-4 pt-2 font-display text-lg font-semibold md:flex"><ChefHat size={20} />Kitchen</p>
+    <div className="chulo-bg min-h-screen md:flex">
+      <nav aria-label="Kitchen" className="chulo-glass flex gap-1 overflow-x-auto rounded-none border-x-0 border-t-0 p-3 md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-y-0 md:border-r">
+        <div className="hidden items-center gap-3 border-b border-white/10 px-3 pb-4 pt-2 md:flex">
+          <img src="/chulo-mark.png" alt="" className="h-10 w-auto" />
+          <div>
+            <p className="font-display font-semibold leading-tight">Chulo &amp; Co.</p>
+            <p className="flex items-center gap-1 text-xs text-ink-muted"><ChefHat size={12} />Kitchen</p>
+          </div>
+        </div>
         {PAGES.map(({ id, label, icon: Icon }) => (
           <button key={id} onClick={() => setPage(id)} aria-current={page === id ? "page" : undefined}
-            className={`${nav} ${page === id ? "bg-brand text-white" : "text-ink-muted hover:bg-surface-2"}`}>
+            className={`${nav} ${page === id ? "bg-gradient-to-r from-brand to-brand-hover text-white shadow-lg shadow-brand/30" : "text-ink-muted hover:bg-brand/10 hover:text-aqua"}`}>
             <Icon size={18} />{label}
           </button>
         ))}
         {me && (
-          <button onClick={() => setPage("profile")} className="flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-surface-2 md:mt-auto md:border-t md:border-line md:pt-3">
+          <button onClick={() => setPage("profile")} className="flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-white/10 md:mt-auto md:border-t md:border-white/10 md:pt-3">
             {me.profile_image
               ? <img src={me.profile_image} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
-              : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-3 font-semibold">{fullName[0].toUpperCase()}</span>}
+              : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/15 font-semibold">{fullName[0].toUpperCase()}</span>}
             <span className="min-w-0">
               <span className="block max-w-32 truncate text-sm font-semibold">{fullName}</span>
               <span className="block text-xs text-ink-muted">Kitchen</span>
@@ -120,12 +127,12 @@ export default function KitchenDashboard() {
         </button>
       </nav>
 
-      <main className="min-w-0 flex-1 p-4 md:p-6">
+      <main className="staff-shell min-w-0 flex-1 p-4 md:p-6">
         <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold">{PAGES.find(p => p.id === page)!.label}</h1>
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <span className={live ? "text-ok" : "text-warn"}>{live ? "Live" : "Reconnecting…"}</span>
-            <button onClick={() => void load()} aria-label="Refresh" className="rounded-lg bg-surface-3 p-2"><RefreshCw size={16} /></button>
+            <button onClick={() => void load()} aria-label="Refresh" className="chulo-glass rounded-lg p-2"><RefreshCw size={16} /></button>
           </div>
         </header>
         {error && <p role="alert" className="mb-4 rounded-lg bg-danger/15 p-3 text-sm text-danger">{error}</p>}
@@ -133,25 +140,25 @@ export default function KitchenDashboard() {
         {page === "overview" && (
           <>
             <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-              {[["To cook", cooking.length], ["Ready to serve", ready.length], ["Completed", done.length], ["Items waiting", cooking.reduce((n, o) => n + o.items.filter(i => i.status === "PENDING").length, 0)]].map(([label, n]) => (
-                <div key={label} className="rounded-xl border border-line bg-surface p-4"><p className="text-2xl font-semibold">{n}</p><p className="text-sm text-ink-muted">{label}</p></div>
+              {[["To cook", cooking.length, "tint-brand"], ["Ready to serve", ready.length, "tint-ok"], ["Completed", done.length, "tint-info"], ["Items waiting", cooking.reduce((n, o) => n + o.items.filter(i => i.status === "PENDING").length, 0), "tint-violet"]].map(([label, n, tint]) => (
+                <div key={label} className={`chulo-glass rounded-xl p-4 ${tint}`}><p className="text-2xl font-semibold">{n}</p><p className="text-sm text-ink-muted">{label}</p></div>
               ))}
             </div>
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-lg font-semibold">Verified orders</h2>
-                <span className="rounded-full bg-brand/10 px-3 py-1 text-sm font-medium text-brand">
+                <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-sm font-medium text-aqua">
                   Today
                 </span>
               </div>
             <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">{cooking.map(card)}</div>
-            {!cooking.length && <p className="rounded-xl bg-surface p-8 text-center text-ink-muted">No verified orders waiting. New ones appear here as soon as staff verify them.</p>}
+            {!cooking.length && <p className="chulo-glass rounded-xl p-8 text-center text-ink-muted">No verified orders waiting. New ones appear here as soon as staff verify them.</p>}
           </>
         )}
         {page === "orders" && (
           <>
             <div className="mb-4 flex flex-wrap gap-2">
               {FILTERS.map(f => (
-                <button key={f} onClick={() => setFilter(f)} className={`rounded-full px-4 py-1.5 text-sm ${filter === f ? "bg-brand text-white" : "bg-surface-2 text-ink-muted"}`}>
+                <button key={f} onClick={() => setFilter(f)} className={`rounded-full px-4 py-1.5 text-sm ${filter === f ? "bg-brand text-white" : "chulo-glass text-ink-muted"}`}>
                   {f[0] + f.slice(1).toLowerCase()} ({f === "ALL" ? orders.length : f === "COOKING" ? cooking.length : f === "READY" ? ready.length : done.length})
                 </button>
               ))}

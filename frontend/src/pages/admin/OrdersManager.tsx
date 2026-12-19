@@ -53,7 +53,6 @@ export default function OrdersManager() {
 
   const fetchOrders = useCallback(async () => {
     try {
-      setLoading(true);
       setError("");
 
       const response = await api.get("/orders/list/");
@@ -72,6 +71,51 @@ export default function OrdersManager() {
 
   useEffect(() => {
     fetchOrders();
+  }, [fetchOrders]);
+
+  useEffect(() => {
+    let socket: WebSocket | null = null;
+    let retryTimer: number | undefined;
+    let closed = false;
+
+    const connect = () => {
+      if (closed) return;
+
+      const token = sessionStorage.getItem("access_token");
+      if (!token) return;
+
+      const base = (api.defaults.baseURL || window.location.origin)
+        .replace(/^http/, "ws");
+      socket = new WebSocket(
+        `${base}/ws/orders/?token=${encodeURIComponent(token)}`
+      );
+
+      socket.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === "new_order" || data.type === "order_updated") {
+            void fetchOrders();
+          }
+        } catch {
+          // Ignore malformed messages and keep the admin view connected.
+        }
+      };
+
+      socket.onerror = () => socket?.close();
+      socket.onclose = () => {
+        if (!closed) retryTimer = window.setTimeout(connect, 3000);
+      };
+    };
+
+    connect();
+    const fallbackTimer = window.setInterval(() => void fetchOrders(), 10000);
+
+    return () => {
+      closed = true;
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+      window.clearInterval(fallbackTimer);
+      socket?.close();
+    };
   }, [fetchOrders]);
 
   const getOrderTotal = (order: Order) =>

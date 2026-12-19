@@ -181,6 +181,28 @@ class VerifyOrderView(APIView):
 class CustomerOrderTrackingView(APIView):
     permission_classes = [AllowAny]
 
+    def get(self, request):
+        table_token = request.query_params.get("table_token")
+        if not table_token:
+            return Response({"detail": "Table QR code is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            table = DinningTable.objects.get(qr_token=table_token, is_active=True)
+        except DinningTable.DoesNotExist:
+            return Response({"detail": "Invalid QR code or table is unavailable."}, status=status.HTTP_404_NOT_FOUND)
+
+        order = Order.objects.select_related("table").prefetch_related("items__menu_item").filter(table=table).first()
+        if not order:
+            return Response({"detail": "No orders have been placed at this table yet."}, status=status.HTTP_404_NOT_FOUND)
+
+        customer_token = signing.dumps(
+            {"order_id": order.id, "phone": order.customer_phone},
+            salt="customer-order-tracking",
+        )
+        response_data = OrderSerializer(order).data
+        response_data["tracking_token"] = customer_token
+        return Response(response_data)
+
     def post(self, request):
         order_number = request.data.get("order_number")
         customer_phone = request.data.get("customer_phone")

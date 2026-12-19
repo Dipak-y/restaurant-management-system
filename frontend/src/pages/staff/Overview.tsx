@@ -1,11 +1,12 @@
 import { useState } from "react";
+import { PhoneCall } from "lucide-react";
 import SeatTable from "../../components/SeatTable";
 import OrderCard, { Order, isOpen } from "./OrderCard";
 
 export interface Floor {
   tables: { id: number; table_number: string; capacity: number; section: string; status: string; is_active: boolean }[];
   reservations: { id: number; table_id: number; customer_name: string; reservation_time: string; number_of_guests: number; status: string }[];
-  calls: { id: number; table_number: string; created_at: string }[];
+  calls: { id: number; table_number: string; section?: string; created_at: string }[];
 }
 
 interface Props {
@@ -28,6 +29,31 @@ export default function Overview({ floor, orders, busy, date, time, onWhen, onAc
   const input = "rounded-lg border border-line px-3 py-2 text-sm";
 
   return (
+    <div className="space-y-5">
+      {!!floor.calls.length && (
+        <section aria-label="Incoming waiter calls" className="rounded-2xl border border-danger/50 bg-danger/10 p-4 shadow-sm">
+          <div className="mb-3 flex items-center gap-2 text-danger">
+            <PhoneCall size={19} className="animate-pulse" aria-hidden="true" />
+            <h2 className="font-semibold">Waiter calls ringing</h2>
+            <span className="rounded-full bg-danger-solid px-2 py-0.5 text-xs font-bold text-white">{floor.calls.length}</span>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {floor.calls.map(c => (
+              <div key={c.id} role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-danger/40 bg-surface p-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-danger-solid/15 text-danger"><PhoneCall size={19} className="animate-pulse" aria-hidden="true" /></span>
+                  <span className="min-w-0">
+                    <strong className="block truncate text-sm">Table {c.table_number}</strong>
+                    <small className="block truncate text-ink-muted">{c.section || "Restaurant floor"} - needs assistance</small>
+                  </span>
+                </div>
+                <button onClick={() => onAttend(c.id)} className="shrink-0 rounded-lg bg-danger-solid px-3 py-2 text-sm font-semibold text-white hover:brightness-110">Attend</button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
     <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <section>
         <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -61,12 +87,6 @@ export default function Overview({ floor, orders, busy, date, time, onWhen, onAc
       </section>
 
       <aside className="space-y-3 rounded-2xl border border-line bg-surface p-4 xl:sticky xl:top-4 xl:max-h-[calc(100vh-2rem)] xl:self-start xl:overflow-y-auto">
-        {floor.calls.map(c => (
-          <div key={c.id} role="alert" className="flex items-center justify-between gap-2 rounded-xl border border-danger bg-danger/15 p-3">
-            <strong className="text-sm text-danger">Calling from table {c.table_number}</strong>
-            <button onClick={() => onAttend(c.id)} className="rounded-lg bg-danger-solid px-3 py-1.5 text-sm font-semibold text-white">Accept</button>
-          </div>
-        ))}
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">{table ? `Table ${table.table_number} orders` : "Open orders"}</h2>
           {table && <button className="text-sm text-aqua underline" onClick={() => setSelected(null)}>Show all</button>}
@@ -79,6 +99,7 @@ export default function Overview({ floor, orders, busy, date, time, onWhen, onAc
         {shown.map(o => <OrderCard key={o.id} order={o} busy={busy} onAction={onAction} />)}
         {!shown.length && <p className="rounded-xl bg-surface p-5 text-center text-sm text-ink-muted">No open orders.</p>}
       </aside>
+    </div>
     </div>
   );
 }
