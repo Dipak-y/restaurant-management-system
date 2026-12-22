@@ -6,6 +6,8 @@ from rest_framework.response import Response
 from django.http import HttpResponse
 from django.utils.dateparse import parse_date
 from rest_framework.permissions import IsAuthenticated
+from accounts.models import StaffAttendance
+from reservation.models import Reservation
 
 from orders.models import Order
 from orders.serializers import OrderSerializer
@@ -231,3 +233,66 @@ class OrderReportPDFView(APIView):
         )
 
         return response
+
+
+class OperationalReportsView(APIView):
+    """Read-only operational reports. Deliberately excludes payment data."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        report = request.query_params.get("type", "").lower()
+        start = request.query_params.get("start_date")
+        end = request.query_params.get("end_date")
+        for key, value in (("start_date", start), ("end_date", end)):
+            if value and not parse_date(value):
+                return Response({"error": f"Invalid {key}. Use YYYY-MM-DD."}, status=400)
+        start_date, end_date = parse_date(start) if start else None, parse_date(end) if end else None
+        if start_date and end_date and start_date > end_date:
+            return Response({"error": "Start date cannot be after end date."}, status=400)
+
+        if report == "reservations":
+            rows = Reservation.objects.select_related("table").all()
+            if start_date: rows = rows.filter(reservation_date__gte=start_date)
+            if end_date: rows = rows.filter(reservation_date__lte=end_date)
+            return Response({"rows": [{"id": r.id, "customer": r.customer_name, "date": r.reservation_date,
+                "time": r.reservation_time, "guests": r.number_of_guests, "table": r.table.table_number if r.table else "Unassigned",
+                "status": r.status} for r in rows], "total": rows.count(),
+                "guests": rows.aggregate(total=Sum("number_of_guests"))["total"] or 0})
+
+        if report == "staff":
+            rows = StaffAttendance.objects.select_related("user").all()
+            if start_date: rows = rows.filter(date__gte=start_date)
+            if end_date: rows = rows.filter(date__lte=end_date)
+            records = [{"id": r.id, "staff": r.staff_name or r.user.get_full_name() or r.user.username,
+                "role": r.staff_role or "Staff", "date": r.date, "clock_in": r.clock_in, "clock_out": r.clock_out,
+                "hours": round((r.clock_out-r.clock_in).total_seconds()/3600, 2) if r.clock_out else None,
+                "status": r.status if r.clock_out else "MISSED_CLOCK_OUT"} for r in rows]
+            return Response({"rows": records, "total": len(records), "hours": round(sum(r["hours"] or 0 for r in records), 2)})
+
+        if report == "tables":
+            tables = DinningTable.objects.all()
+            rows = []
+            for table in tables:
+                orders = table.orders.all()
+                if start_date: orders = orders.filter(created_at__date__gte=start_date)
+                if end_date: orders = orders.filter(created_at__date__lte=end_date)
+                rows.append({"table": table.table_number, "section": table.section or "—", "capacity": table.capacity,
+                    "status": table.status, "orders": orders.count()})
+            return Response({"rows": rows, "total": len(rows), "active": tables.filter(is_active=True).count()})
+
+        if report in ("customers", "tax"):
+            orders = Order.objects.exclude(customer_name="")
+            if start_date: orders = orders.filter(created_at__date__gte=start_date)
+            if end_date: orders = orders.filter(created_at__date__lte=end_date)
+            if report == "customers":
+                rows = orders.values("customer_name", "customer_phone").annotate(
+                    orders=Count("id"), spend=Sum(F("items__quantity") * F("items__unit_price"))).order_by("-orders")
+                return Response({"rows": list(rows), "total": orders.values("customer_phone").distinct().count()})
+            completed = orders.filter(status="COMPLETED")
+            subtotal = completed.aggregate(total=Sum(F("items__quantity") * F("items__unit_price")))["total"] or 0
+            settings = RestaurantSettings.objects.filter(restaurant__is_active=True).first()
+            rate = settings.tax_rate if settings else 0
+            return Response({"orders": completed.count(), "tax_rate": rate, "taxable_sales": subtotal,
+                "estimated_tax": subtotal * rate / 100, "currency": settings.currency if settings else "NPR"})
+
+        return Response({"error": "Unknown report type."}, status=400)

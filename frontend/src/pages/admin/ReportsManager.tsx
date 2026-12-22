@@ -63,6 +63,8 @@ export default function ReportsManager() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [status, setStatus] = useState("ALL");
+  const [reportData, setReportData] = useState<Record<string, any> | null>(null);
+  const [reportLoading, setReportLoading] = useState(false);
 
   const fetchOrders = async () => {
     try {
@@ -86,6 +88,20 @@ export default function ReportsManager() {
   useEffect(() => {
     fetchOrders();
   }, []);
+
+  useEffect(() => {
+    if (["orders", "payments", "expenses"].includes(activeTab)) return;
+    let mounted = true;
+    setReportLoading(true);
+    const params = new URLSearchParams({ type: activeTab });
+    if (startDate) params.set("start_date", startDate);
+    if (endDate) params.set("end_date", endDate);
+    api.get(`dashboard/reports/operations/?${params.toString()}`)
+      .then(({ data }) => { if (mounted) setReportData(data); })
+      .catch((err) => { console.error("Report error:", err); if (mounted) setReportData({ error: "Unable to load this report." }); })
+      .finally(() => { if (mounted) setReportLoading(false); });
+    return () => { mounted = false; };
+  }, [activeTab, startDate, endDate]);
 
   const filteredOrders = useMemo(() => {
     return orders.filter((order) => {
@@ -415,8 +431,12 @@ export default function ReportsManager() {
       )}
 
       {/* Other report sections */}
-      {activeTab !== "orders" && (
+      {activeTab !== "orders" && activeTab !== "payments" && activeTab !== "expenses" && (
         <div className="chulo-glass rounded-xl p-6">
+          <div className="mb-5 grid gap-3 sm:grid-cols-2">
+            <label className="text-sm text-ink-muted">Start date<input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="mt-1 block w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2" /></label>
+            <label className="text-sm text-ink-muted">End date<input type="date" min={startDate || undefined} value={endDate} onChange={e => setEndDate(e.target.value)} className="mt-1 block w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2" /></label>
+          </div>
           <div className="mb-5 flex items-center gap-3">
             {activeReport && (
               <div className="rounded-lg bg-white/10 p-3">
@@ -434,20 +454,10 @@ export default function ReportsManager() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-dashed border-white/20 p-8 text-center">
-            <FileText
-              size={32}
-              className="mx-auto mb-3 text-ink-muted"
-            />
-            <h4 className="font-semibold">
-              Backend integration required
-            </h4>
-            <p className="mx-auto mt-2 max-w-lg text-sm text-ink-muted">
-              This report section is ready for its interface.
-              It needs a Django report endpoint and real database
-              records before it can display accurate figures.
-            </p>
-          </div>
+          {reportLoading ? <p className="p-8 text-center text-ink-muted">Loading report…</p> : reportData?.error ?
+            <p className="rounded-lg bg-danger/15 p-4 text-danger">{reportData.error}</p> : activeTab === "tax" ?
+              <div className="grid gap-4 md:grid-cols-4">{[["Completed orders", reportData?.orders ?? 0], ["Tax rate", `${reportData?.tax_rate ?? 0}%`], ["Taxable sales", `${reportData?.currency ?? "NPR"} ${Number(reportData?.taxable_sales ?? 0).toLocaleString()}`], ["Estimated tax", `${reportData?.currency ?? "NPR"} ${Number(reportData?.estimated_tax ?? 0).toLocaleString()}`]].map(([label, value]) => <div key={String(label)} className="rounded-xl bg-white/5 p-5"><p className="text-sm text-ink-muted">{label}</p><p className="mt-2 text-xl font-bold">{value}</p></div>)}</div> :
+              <div className="overflow-x-auto rounded-lg"><table className="w-full text-left text-sm"><thead className="bg-white/5"><tr>{Object.keys(reportData?.rows?.[0] || {}).map(key => <th key={key} className="p-3 capitalize">{key.replaceAll("_", " ")}</th>)}</tr></thead><tbody>{(reportData?.rows || []).map((row: Record<string, unknown>, index: number) => <tr key={String(row.id ?? index)} className="border-t border-white/10">{Object.entries(row).map(([key, value]) => <td key={key} className="p-3">{value == null ? "—" : typeof value === "object" ? new Date(String(value)).toLocaleString() : String(value)}</td>)}</tr>)}{!reportData?.rows?.length && <tr><td className="p-6 text-center text-ink-muted">No records for this period.</td></tr>}</tbody></table></div>}
         </div>
       )}
     </div>
