@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Bell, ClipboardList, LayoutGrid, LogOut, RefreshCw, Settings as Gear, User } from "lucide-react";
 import api from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+import "../admin/AdminGlass.css";
 import { loadSettings, saveSettings, playAlert, unlockSound, type AlertSettings } from "./alerts";
 import Overview, { type Floor } from "./Overview";
 import OrderCard, { type Order } from "./OrderCard";
@@ -184,8 +185,8 @@ export default function StaffOrders() {
   const nav = "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium";
 
   return (
-    <div className="staff-shell min-h-screen md:flex">
-      <nav aria-label="Staff" className="flex gap-1 overflow-x-auto border-b border-line bg-surface p-3 md:sticky md:top-0 md:h-screen md:w-56 md:shrink-0 md:flex-col md:border-b-0 md:border-r">
+    <div className="staff-shell chulo-bg min-h-screen text-ink md:flex">
+      <nav aria-label="Staff" className="chulo-glass flex gap-1 overflow-x-auto rounded-none border-x-0 border-t-0 p-3 md:sticky md:top-0 md:h-screen md:w-56 md:shrink-0 md:flex-col md:border-y-0 md:border-r">
         <p className="hidden px-3 pb-4 pt-2 font-display text-lg font-semibold md:block">Staff panel</p>
         {PAGES.map(({ id, label, icon: Icon }) => (
           <button key={id} onClick={() => setPage(id)} aria-current={page === id ? "page" : undefined}
@@ -212,7 +213,7 @@ export default function StaffOrders() {
       </nav>
 
       <main className="min-w-0 flex-1 p-4 md:p-6">
-        <header className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <header className="chulo-glass mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
           <h1 className="text-2xl font-semibold">{PAGES.find(p => p.id === page)!.label}</h1>
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <span className={live ? "text-ok" : "text-warn"}>{live ? "Live" : "Reconnecting…"}</span>
